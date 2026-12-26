@@ -1,0 +1,18 @@
+{
+  "name": "@acme/cache",
+  "version": "1.0.0",
+  "private": true,
+  "description": "In-memory LRU cache shared by the platform services.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": "./src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "test:phase1": "node --test \"test/phase1-*.test.js\"",
+    "test:phase2": "node --test \"test/phase2-*.test.js\"",
+    "test:phase3": "node --test \"test/phase3-*.test.js\""
+  }
+}

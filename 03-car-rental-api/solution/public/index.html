@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DriveEasy car rental</title>
+  <style>
+    body {
+      font: 14px/1.4 system-ui, sans-serif;
+      max-width: 56rem;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+    label { margin-right: .75rem; white-space: nowrap; }
+    table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
+    td { border-bottom: 1px solid #ddd; padding: .3rem .5rem; }
+    pre { background: #f4f4f4; max-height: 16rem; overflow: auto; padding: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>DriveEasy</h1>
+
+  <h2>Cars</h2>
+  <form id="filters">
+    <label>Category <input name="category" size="9" placeholder="suv"></label>
+    <label>Min seats <input name="seats" type="number" min="1" style="width: 4rem"></label>
+    <label>From <input name="from" type="date"></label>
+    <label>To <input name="to" type="date"></label>
+    <label>Per page <select name="pageSize"><option>5</option><option>10</option></select></label>
+    <button>Search</button>
+  </form>
+  <table id="cars"></table>
+  <p>
+    <button id="prev" type="button">Previous</button>
+    <span id="pageInfo"></span>
+    <button id="next" type="button">Next</button>
+  </p>
+  <p>Rent books a car for the From / To dates above, for the customer chosen below.</p>
+
+  <h2>Rentals</h2>
+  <p>
+    <label>Customer
+      <select id="customer">
+        <option value="cust-1">Ana Silva</option>
+        <option value="cust-2">Ben Okafor</option>
+        <option value="cust-3">Chloe Tan</option>
+      </select>
+    </label>
+    <button id="showRentals" type="button">Show rentals</button>
+  </p>
+  <table id="rentals"></table>
+
+  <h2>Request log</h2>
+  <pre id="log"></pre>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+    const state = { page: 1, nextPage: null };
+
+    async function call(method, url, payload) {
+      const response = await fetch(url, {
+        method,
+        headers: payload ? { 'content-type': 'application/json' } : {},
+        body: payload ? JSON.stringify(payload) : undefined,
+      });
+      const body = await response.json();
+      const entry = `${method} ${url} -> ${response.status}\n${JSON.stringify(body, null, 2)}\n\n`;
+      $('#log').textContent = entry + $('#log').textContent;
+      return { status: response.status, body };
+    }
+
+    function button(label, onclick) {
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.textContent = label;
+      element.onclick = onclick;
+      return element;
+    }
+
+    function addRow(table, cells) {
+      const row = table.insertRow();
+      for (const cell of cells) row.insertCell().append(cell);
+    }
+
+    async function loadCars() {
+      const params = new URLSearchParams();
+      for (const [key, value] of new FormData($('#filters'))) {
+        if (value) params.set(key, value);
+      }
+      params.set('page', state.page);
+      const { status, body } = await call('GET', `/cars?${params}`);
+      $('#cars').replaceChildren();
+      if (status !== 200) return;
+      for (const car of body.items) {
+        addRow($('#cars'), [
+          `${car.make} ${car.model}`,
+          car.category,
+          `${car.seats} seats`,
+          `${money(car.dailyRateCents)} / day`,
+          button('Rent', () => rentCar(car.id)),
+        ]);
+      }
+      state.nextPage = body.nextPage;
+      $('#pageInfo').textContent = `Page ${body.page} - ${body.total} cars`;
+      $('#prev').disabled = state.page <= 1;
+      $('#next').disabled = body.nextPage === null;
+    }
+
+    async function rentCar(carId) {
+      const { from, to } = Object.fromEntries(new FormData($('#filters')));
+      const customerId = $('#customer').value;
+      await call('POST', '/rentals', { carId, customerId, startDate: from, endDate: to });
+      await loadCars();
+      await loadRentals();
+    }
+
+    function returnControls(rental) {
+      if (rental.status !== 'active') return '';
+      const input = document.createElement('input');
+      input.type = 'date';
+      input.value = rental.endDate;
+      const wrapper = document.createElement('span');
+      wrapper.append(input, button('Return', () => returnRental(rental.id, input.value)));
+      return wrapper;
+    }
+
+    async function returnRental(id, returnedOn) {
+      await call('POST', `/rentals/${id}/return`, { returnedOn });
+      await loadRentals();
+    }
+
+    async function loadRentals() {
+      const { body } = await call('GET', `/customers/${$('#customer').value}/rentals`);
+      $('#rentals').replaceChildren();
+      for (const rental of Array.isArray(body) ? body : []) {
+        addRow($('#rentals'), [
+          rental.id,
+          rental.carId,
+          `${rental.startDate} to ${rental.endDate}`,
+          rental.status,
+          money(rental.totalChargedCents ?? rental.totalPriceCents),
+          returnControls(rental),
+        ]);
+      }
+    }
+
+    $('#filters').onsubmit = (event) => {
+      event.preventDefault();
+      state.page = 1;
+      loadCars();
+    };
+    $('#prev').onclick = () => {
+      state.page -= 1;
+      loadCars();
+    };
+    $('#next').onclick = () => {
+      state.page = state.nextPage;
+      loadCars();
+    };
+    $('#showRentals').onclick = loadRentals;
+    loadCars();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Dependencies and caches
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+coverage/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Internal authoring notes, not part of the published repo
+.authoring/
+_scratch/
+.scratch/

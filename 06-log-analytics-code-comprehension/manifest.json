@@ -1,0 +1,19 @@
+{
+  "slug": "06-log-analytics-code-comprehension",
+  "title": "Log Analytics (Code Comprehension)",
+  "runtime": "python",
+  "modeledOn": "Google code-comprehension pilot round (read, debug, optimize an existing codebase with an AI assistant)",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "reading an unfamiliar codebase",
+    "debugging by reproduction",
+    "percentiles",
+    "time windows",
+    "profiling by counting",
+    "bisect and single-pass aggregation"
+  ],
+  "starter": { "total": 44, "failing": 12 },
+  "solution": { "total": 44, "failing": 0 },
+  "install": false
+}

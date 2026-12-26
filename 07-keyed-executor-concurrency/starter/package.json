@@ -1,0 +1,14 @@
+{
+  "name": "keyed-executor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Per-key ordered, globally bounded async job executor.",
+  "type": "module",
+  "main": "src/keyed-executor.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

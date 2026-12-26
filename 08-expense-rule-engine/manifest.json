@@ -1,0 +1,18 @@
+{
+  "slug": "08-expense-rule-engine",
+  "title": "Expense Rule Engine",
+  "runtime": "python",
+  "modeledOn": "Shopify pair-programming round; Canva AI-assisted interview",
+  "difficulty": "Medium",
+  "timeBoxMinutes": 75,
+  "skills": [
+    "extensible design",
+    "strategy and composite patterns",
+    "money handling",
+    "requirement clarification",
+    "incremental delivery"
+  ],
+  "starter": { "total": 48, "failing": 36 },
+  "solution": { "total": 48, "failing": 0 },
+  "install": false
+}

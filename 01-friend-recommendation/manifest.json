@@ -1,0 +1,12 @@
+{
+  "slug": "01-friend-recommendation",
+  "title": "Friend Recommendation (People You May Know)",
+  "runtime": "python",
+  "modeledOn": "Meta AI-enabled coding round (fix a bug, build the feature, optimize)",
+  "difficulty": "Medium",
+  "timeBoxMinutes": 60,
+  "skills": ["graph traversal", "set operations", "top-k selection", "cost models", "complexity analysis"],
+  "starter": { "total": 41, "failing": 24 },
+  "solution": { "total": 41, "failing": 0 },
+  "install": false
+}

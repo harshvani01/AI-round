@@ -1,0 +1,18 @@
+{
+  "slug": "02-maze-keys-and-gates",
+  "title": "Maze Keys and Gates",
+  "runtime": "python",
+  "modeledOn": "Meta AI-enabled coding round",
+  "difficulty": "Hard",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "BFS shortest path",
+    "state-space search",
+    "position + key bitmask",
+    "reading unfamiliar code",
+    "off-by-one debugging"
+  ],
+  "starter": { "total": 56, "failing": 32 },
+  "solution": { "total": 56, "failing": 0 },
+  "install": false
+}

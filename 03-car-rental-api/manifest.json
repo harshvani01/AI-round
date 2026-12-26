@@ -1,0 +1,19 @@
+{
+  "slug": "03-car-rental-api",
+  "title": "Car Rental API",
+  "runtime": "node",
+  "modeledOn": "Amazon AI-assisted online assessment",
+  "difficulty": "Medium",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "request tracing",
+    "interval overlap",
+    "query-param types",
+    "persistence",
+    "boundary conditions",
+    "regression safety"
+  ],
+  "starter": { "total": 32, "failing": 14 },
+  "solution": { "total": 32, "failing": 0 },
+  "install": true
+}

@@ -1,0 +1,21 @@
+{
+  "slug": "05-lru-cache-progressive",
+  "title": "LRU Cache, Grown in Three Parts",
+  "runtime": "node",
+  "modeledOn": "LinkedIn \"Coding with AI\" onsite round: one problem grown in incremental parts, with the optimal solution weighted above the first working one",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "doubly linked list and hash map invariants",
+    "debugging with failing tests",
+    "TTL expiry with an injected clock",
+    "eviction callbacks and stats",
+    "async single-flight (request coalescing)",
+    "promise error handling and cleanup",
+    "complexity and performance guards",
+    "reviewing and steering AI output"
+  ],
+  "starter": { "total": 50, "failing": 29 },
+  "solution": { "total": 50, "failing": 0 },
+  "install": false
+}

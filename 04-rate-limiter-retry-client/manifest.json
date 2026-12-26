@@ -1,0 +1,19 @@
+{
+  "slug": "04-rate-limiter-retry-client",
+  "title": "Rate Limiter & Retry Client",
+  "runtime": "python",
+  "modeledOn": "CodeSignal / Codility AI-assisted assessments",
+  "difficulty": "Medium",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "time and unit math",
+    "floating point",
+    "fake clocks",
+    "backoff and jitter",
+    "state invariants",
+    "defensive API design"
+  ],
+  "starter": { "total": 46, "failing": 23 },
+  "solution": { "total": 46, "failing": 0 },
+  "install": false
+}

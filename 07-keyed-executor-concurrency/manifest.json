@@ -1,0 +1,12 @@
+{
+  "slug": "07-keyed-executor-concurrency",
+  "title": "Keyed Executor (Per-Key Ordered Concurrency)",
+  "runtime": "node",
+  "modeledOn": "Microsoft AI-assisted round (fix, redesign and scale an executor)",
+  "difficulty": "Hard",
+  "timeBoxMinutes": 60,
+  "skills": ["async concurrency", "promise chains", "semaphores", "ordering guarantees", "error isolation", "resource leaks", "deterministic async tests"],
+  "starter": { "total": 39, "failing": 23 },
+  "solution": { "total": 39, "failing": 0 },
+  "install": false
+}
