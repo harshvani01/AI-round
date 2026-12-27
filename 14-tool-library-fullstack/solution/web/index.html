@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alder Street Tool Library</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+    label { margin-right: 1.5rem; }
+    #search { box-sizing: border-box; width: 100%; padding: 0.5rem; font: inherit; }
+    #notice { min-height: 1.5em; font-weight: 600; }
+    #tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; padding: 0; }
+    #tools li { list-style: none; border: 1px solid #bbb; border-radius: 0.5rem; padding: 1rem; }
+    #tools h2 { font-size: 1.1rem; margin: 0; }
+  </style>
+</head>
+<body>
+  <h1>Alder Street Tool Library</h1>
+  <label>Signed in as <select id="me"></select></label>
+  <label id="desk" hidden>Borrow for <select id="borrower"></select></label>
+  <p id="account"></p>
+  <input id="search" type="search" placeholder="Search by name or category" aria-label="Search" autocomplete="off">
+  <p id="notice" role="status"></p>
+  <ul id="tools"></ul>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

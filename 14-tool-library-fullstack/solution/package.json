@@ -1,0 +1,17 @@
+{
+  "name": "tool-library",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lending desk of the Alder Street tool library: a JSON API and the page that uses it.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:part1": "node --test \"test/part1-*.test.js\"",
+    "test:part2": "node --test \"test/part2-*.test.js\"",
+    "test:part3": "node --test \"test/part3-*.test.js\""
+  }
+}

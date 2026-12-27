@@ -1,0 +1,23 @@
+{
+  "slug": "14-tool-library-fullstack",
+  "title": "Tool Library (full-stack)",
+  "runtime": "node",
+  "modeledOn": "Capital One full-stack AI round (reported: fix a bug, then add a feature)",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 75,
+  "skills": [
+    "following a value from the page through the API to the data and back",
+    "turning user tickets into root causes",
+    "cache invalidation",
+    "out-of-order responses in a front end",
+    "calendar days and time zones",
+    "a feature through all layers with an exact API contract",
+    "race-free writes and expiring holds with an injected clock",
+    "HTML escaping",
+    "N+1 queries and bulk reads",
+    "reviewing and steering AI output"
+  ],
+  "starter": { "total": 50, "failing": 29 },
+  "solution": { "total": 50, "failing": 0 },
+  "install": false
+}
