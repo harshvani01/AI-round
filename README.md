@@ -159,3 +159,7 @@ confirm with your recruiter.
 
 The exercises are original and written for practice. They are **not** real interview questions from any company, and the company
 names only describe which reported format an exercise practises. Nothing here is affiliated with or endorsed by those companies.
+
+## License
+
+[MIT](LICENSE). Use, change and share the exercises freely; keep the copyright notice.

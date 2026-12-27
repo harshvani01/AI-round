@@ -282,7 +282,7 @@ function verifyExercise(exercise, opts, python) {
 
 function verifyRepository(exercises) {
   const report = new Report('repository');
-  const required = ['README.md', 'PLAYBOOK.md', '.gitignore', '.gitattributes', 'scripts/verify.mjs', 'scripts/practice.mjs'];
+  const required = ['README.md', 'PLAYBOOK.md', 'LICENSE', '.gitignore', '.gitattributes', 'scripts/verify.mjs', 'scripts/practice.mjs'];
   const missing = required.filter((name) => !existsSync(join(root, name)));
   if (missing.length) report.add('FAIL', 'files', `missing: ${missing.join(', ')}`);
   else report.add('OK', 'files', required.join(' '));
