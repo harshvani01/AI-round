@@ -25,6 +25,16 @@ finish all of it**; a clean, verified Part 2 beats a rushed, unverified Part 3.
 Amazon-style assessments are different: a list of bug reports or tests, partial credit per passing test, and an assistant that may
 point at the right file without writing the fix. Same loop, less narration.
 
+**Other shapes of the round.** Ask which one you will get, because the hour is spent differently:
+
+| Shape | What you get | A plan for the hour | Practise with |
+|---|---|---|---|
+| Review pull requests | Four open changes, all green | 5 min rules and layout, 30 min reviews (8 each), 15 min fix one, 10 min wrap up | 11 |
+| Bug squash, no AI | An unfamiliar library, failing tests, a few planted bugs | 5 min group the failures, 45 min fix them one group at a time (park one after 15 min), 10 min explain | 13 |
+| Build an agent loop | Tools and a model API, or a fake one | 10 min repair the loop, 20 min errors, limits and approval, 25 min make it faster and cheaper | 12 |
+| Full-stack bug, then a feature | An app too large to read | 20 min reproduce, follow the value, fix; 20 min feature; talk while the assistant works | 14 |
+| Match recorded results | Data, an engine, a file of expected answers | 10 min group the mismatches, 25 min one hypothesis per group, then generalize | 15 |
+
 ## 2. The loop: do this for every change
 
 ```mermaid
@@ -117,7 +127,39 @@ Habits that score well:
 | Confident wrong explanation | Fluent paragraph that contradicts the code | Trust the code and the tests |
 | Huge diff | 200 lines for a 5-line problem | Ask for a minimal patch, one function at a time |
 
-## 8. What to say out loud
+## 8. Reviewing a change you did not write
+
+You need this for review rounds, and for every patch your own assistant produces. The order matters more than the speed:
+
+1. **The description.** Turn each promise into something you can check ("a limit above 100 is a 400").
+2. **The test changes, before the code.** An *edited* expectation is a decision that somebody made for you. New tests show what the author
+   thought of; look for what they have in common (one user, one page, no repeated values).
+3. **The diff.**
+4. **The code around the diff.** Who else calls this? Who else writes this state? Most real problems are in a file that did not change.
+5. **One small story per rule** that could break, played with **two** of everything: two users, two tenants, equal timestamps, the second call.
+6. **Run the story, then write.** A finding you cannot trigger is a question, not a blocker.
+
+A useful comment has five parts: file and line, when it happens, what the user sees, how you know, what you suggest. Say clearly what blocks the
+merge and what is a nit, and approve what is fine even if the diff is large. A false alarm costs as much trust as a missed bug, and assistants
+raise them with the same confidence as real ones: ask for a concrete input, run it, and drop the finding if nothing happens.
+
+## 9. Debugging with the assistant off
+
+Some rounds forbid AI (Stripe's bug squash is the best known), and a debugger is faster than prompting for most planted bugs anyway. Learn five
+commands for your language before the day:
+
+| You want to | Python (`pdb`) | Node |
+|---|---|---|
+| Stop at a line while one test runs | `python -m pdb -c "break pkg/file.py:38" -c continue -m unittest discover -s tests -k name` | `node --inspect-brk test/file.test.js`, then attach VS Code or open `chrome://inspect` |
+| Stop only when it matters | `break pkg/file.py:38, total > 100` | conditional breakpoint in the editor |
+| See a value, see where you are | `p expr`, `pp vars()`, `where` | hover or watch, call stack |
+| Step over, into, out | `next`, `step`, `return` | F10, F11, Shift+F11 |
+| Stop from inside the code | `breakpoint()` | `debugger;` |
+
+Say what you expect *before* you look at a value; that one habit turns poking around into a visible method. Change one thing at a time, and if a bug
+resists for fifteen minutes, say what you have ruled out, park it and take the next group of failures.
+
+## 10. What to say out loud
 
 * *"First I'm reading the test names and running the suite; I'll decide what to look at after that."*
 * *"I suspect X because the test shows Y. I'll confirm with a quick check before changing anything."*
@@ -129,7 +171,7 @@ Habits that score well:
 
 Silence for minutes is a bad sign even if you are thinking well. Narrate in short sentences.
 
-## 9. When the assistant is weak, chat-only or restricted
+## 11. When the assistant is weak, chat-only or restricted
 
 Candidates report assistants that are deliberately limited: chat-only (you paste code in and out), unable to run code, refusing to
 write the fix, or just not very good. That changes nothing about what is being assessed. So:
@@ -139,7 +181,7 @@ write the fix, or just not very good. That changes nothing about what is being a
 * [README.md](README.md) lists the practice modes (AI on, AI off, chat-only, review the AI, mock interviewer). Do the AI-off mode
   at least once on each exercise you struggled with; it is what makes the AI-on rounds fast.
 
-## 10. Patterns interviewers name as weak
+## 12. Patterns interviewers name as weak
 
 * **AI Showcase** (Canva): demonstrating tool tricks instead of solving the task.
 * **Feature Marathon** (Canva): accepting AI output quickly to rack up features, with no review.
@@ -148,8 +190,11 @@ write the fix, or just not very good. That changes nothing about what is being a
 * **Pasting the whole question** into the assistant and pasting the answer back.
 * **Not running the tests** or running them only once at the end.
 * **Not knowing what your own code does** when the interviewer asks a follow-up.
+* **Running out of parts:** a perfect first part and nothing else. Candidates name it as the most common reason for a rejection, together with failing
+  the part with the large input. Ask early how big the data will get.
+* **Forwarding the assistant's findings** in a review without checking them.
 
-## 11. Complexity cheat sheet
+## 13. Complexity cheat sheet
 
 | Situation | Cost |
 |---|---|
@@ -166,7 +211,7 @@ write the fix, or just not very good. That changes nothing about what is being a
 Always ask: **what is the expensive operation here, and how many times do I call it?** (Often the answer is not CPU but I/O: round
 trips, queries, locks.)
 
-## 12. Interview-day checklist
+## 14. Interview-day checklist
 
 **Before the day**
 
@@ -189,13 +234,15 @@ trips, queries, locks.)
 
 - [ ] Write down what you would do differently; add the pattern to your own notes.
 
-## 13. Suggested practice plan
+## 15. Suggested practice plan
 
 | When | Do |
 |---|---|
 | Week 1 | Exercises 01, 03, 04, 08 with the AI **on** (60 min each, timer running). Afterwards read the `SOLUTION.md`, fill the self-check table, and note the two weakest rows. |
-| Week 2 | Exercises 02, 05, 06, 07 the same way. |
-| Week 3 | Redo the three exercises you scored worst on with the AI **off**, then once with a **chat-only** assistant. Compare the time to green. |
+| Week 2 | 13 with the AI **off** and 11 as a review round, then 02 and 09. |
+| Week 3 | 05, 06, 07 and 14 with the AI on. |
+| Week 4 | 10, 12, 15, then redo the three exercises you scored worst on: once with the AI **off**, once with a **chat-only** assistant. Compare the time to green. |
+| Short on time | The row for your company in the [README](README.md#the-exercises), plus 11 and 13. |
 | Anytime | "Review the AI" drill: let the assistant solve an exercise, then review its patch like a pull request, using the traps table in the `SOLUTION.md`. |
 
 After each session answer four questions in writing: *Where did I lose the most time? Which AI suggestion should I have rejected
