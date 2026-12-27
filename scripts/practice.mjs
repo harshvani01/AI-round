@@ -2,10 +2,10 @@
 // Creates a clean, starter-only practice copy of an exercise OUTSIDE this repo, so the AI assistant
 // you open there cannot see solution/ or SOLUTION.md. The task text is written next to the project.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, isAbsolute, join, relative, resolve } from 'node:path';
-import { findPython, listExercises, npmInstall, readManifest, root, select } from './_lib.mjs';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import { copyProject, findPython, listExercises, npmInstall, pullRequestFiles, readManifest, root, select } from './_lib.mjs';
 
 const USAGE = `Usage: node scripts/practice.mjs [exercise ...] [options]
 
@@ -21,8 +21,10 @@ Options:
   --no-git       do not create a git repository in the copy
   -h, --help     show this help`;
 
+const defaultOut = join(homedir(), 'ai-round-practice');
+
 function parseArgs(argv) {
-  const opts = { out: join(homedir(), 'ai-round-practice'), reset: false, install: true, git: true, filters: [] };
+  const opts = { out: defaultOut, reset: false, install: true, git: true, filters: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--out') opts.out = resolve(argv[++i] ?? '');
@@ -67,11 +69,13 @@ function printList(exercises) {
   }
 }
 
-function practiceTask(readme) {
+function practiceTask(readme, slug) {
+  const note = `> **Practice copy.** \`starter/\` in this text is the folder \`${slug}/\` next to this file. Commands with \`scripts/\` run in the AI-round repo.`;
   return `${readme
     .replace(/<details>[\s\S]*?<\/details>\s*/gi, '')
     .replace(/^>\s*Stuck or done\?.*$/gim, '')
-    .trimEnd()}\n\n---\nPractice copy: the hints and the full approach live in the repo (README.md and SOLUTION.md of this exercise). Peek only when you are stuck or done.\n`;
+    .replace(/^(#[^\r\n]*)/, `$1\n\n${note}`)
+    .trimEnd()}\n\n---\nThe hints and the full approach live in the repo (README.md and SOLUTION.md of this exercise). Peek only when you are stuck or done.\n`;
 }
 
 function git(dir, args) {
@@ -80,10 +84,34 @@ function git(dir, args) {
 
 function initGit(dir) {
   if (git(dir, ['init', '-q', '-b', 'main']).status !== 0 && git(dir, ['init', '-q']).status !== 0) return false;
+  git(dir, ['config', 'core.autocrlf', 'false']);
   const hasIdentity = git(dir, ['config', 'user.name']).stdout.trim() && git(dir, ['config', 'user.email']).stdout.trim();
-  const identity = hasIdentity ? [] : ['-c', 'user.name=AI-round practice', '-c', 'user.email=practice@example.invalid'];
+  if (!hasIdentity) {
+    git(dir, ['config', 'user.name', 'AI-round practice']);
+    git(dir, ['config', 'user.email', 'practice@example.invalid']);
+  }
   git(dir, ['add', '-A']);
-  return git(dir, [...identity, 'commit', '-q', '-m', 'Starting point']).status === 0;
+  return git(dir, ['commit', '-q', '-m', 'Starting point']).status === 0;
+}
+
+/** Turns every patch in prs/ into a branch, so the pull requests can be read with normal git commands. */
+function createPullRequestBranches(dir) {
+  const base = git(dir, ['branch', '--show-current']).stdout.trim();
+  const branches = [];
+  for (const { name, number, patch, description } of pullRequestFiles(dir)) {
+    const title = /^#\s*(.+)$/m.exec(readFileSync(description, 'utf8'))?.[1] ?? name;
+    const branch = `pr/${name}`;
+    const steps = [
+      ['checkout', '-q', '-b', branch, base],
+      ['apply', '--index', '--whitespace=nowarn', patch],
+      ['commit', '-q', '-m', `${title} (#${number})`, '--author', 'coding-agent[bot] <agent@example.invalid>'],
+    ];
+    const failed = steps.map((args) => git(dir, args)).find((result) => result.status !== 0);
+    if (failed) console.warn(`Could not create ${branch}: ${failed.stderr.trim()}`);
+    else branches.push(branch);
+  }
+  git(dir, ['checkout', '-q', base]);
+  return branches;
 }
 
 function prepare(exercise, opts, python) {
@@ -100,13 +128,9 @@ function prepare(exercise, opts, python) {
   }
 
   mkdirSync(opts.out, { recursive: true });
-  const ignored = new Set(['node_modules', '__pycache__', '.pytest_cache']);
-  cpSync(join(exercise.dir, 'starter'), project, {
-    recursive: true,
-    filter: (source) => !ignored.has(basename(source)) && !source.endsWith('.pyc'),
-  });
+  copyProject(join(exercise.dir, 'starter'), project);
   writeFileSync(join(project, '.gitignore'), '__pycache__/\n*.pyc\nnode_modules/\n.pytest_cache/\n');
-  writeFileSync(taskFile, practiceTask(readFileSync(join(exercise.dir, 'README.md'), 'utf8')));
+  writeFileSync(taskFile, practiceTask(readFileSync(join(exercise.dir, 'README.md'), 'utf8'), exercise.slug));
 
   if (manifest.install && opts.install) {
     console.log(`Installing dependencies for ${exercise.slug} ...`);
@@ -114,18 +138,30 @@ function prepare(exercise, opts, python) {
     if (install.status !== 0) console.warn('npm install failed; run it yourself inside the project folder.');
   }
   const versioned = opts.git && initGit(project);
+  const branches = versioned && manifest.pullRequests ? createPullRequestBranches(project) : [];
 
   const run = manifest.runtime === 'python'
     ? `${python ? [python.cmd, ...python.pre].join(' ') : 'python'} -m unittest discover -s tests -v`
     : 'node --test "test/*.test.js"';
+  const { total, failing } = manifest.starter;
+  const lines = [
+    `project : ${project}   <- open THIS folder in your editor / AI tool`,
+    `task    : ${taskFile}   <- read it yourself; give the assistant only what you would tell a colleague`,
+    '',
+    `run tests : cd "${project}"; ${run}`,
+    `start     : ${total} tests, ${failing ? `${failing} failing` : 'all passing (so are the tests of every pull request)'}`,
+  ];
+  if (branches.length) {
+    lines.push(`branches  : ${branches.join(', ')}`, `one PR    : git diff main...${branches[0]}   (its description is prs/${branches[0].slice(3)}.md)`);
+  } else if (versioned) lines.push('your diff : git diff   (the starting point is already committed)');
+  if (manifest.checks) {
+    const dir = opts.out === defaultOut ? '' : ` --dir "${project}"`;
+    lines.push(`when done : node scripts/check.mjs ${Number(exercise.slug.slice(0, 2))}${manifest.pullRequests ? ' --pr <n>' : ''}${dir}   (hidden checks, run it in this repo)`);
+  }
   console.log(`
 ${manifest.title} - ${manifest.timeBoxMinutes} min, ${manifest.difficulty}, modeled on: ${manifest.modeledOn}
 
-  project : ${project}   <- open THIS folder in your editor / AI tool
-  task    : ${taskFile}   <- read it yourself; give the assistant only what you would tell a colleague
-
-  run tests : cd "${project}"; ${run}
-  start     : ${manifest.starter.total} tests, ${manifest.starter.failing} failing${versioned ? '\n  your diff : git diff   (the starting point is already committed)' : ''}
+${lines.map((line) => (line ? `  ${line}` : '')).join('\n')}
 
 Start a ${manifest.timeBoxMinutes}-minute timer. When it ends, compare with SOLUTION.md in the repo.
 `);

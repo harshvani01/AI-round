@@ -3,14 +3,18 @@
 // identical tests, links. Exit code 1 if any check fails.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative, resolve } from 'node:path';
-import { findPython, listExercises, npmInstall, readManifest, root, select } from './_lib.mjs';
+import {
+  copyProject, findPython, listExercises, npmInstall, pullRequestFiles, readManifest, root, runTests, select, testDirName,
+} from './_lib.mjs';
 
 const USAGE = `Usage: node scripts/verify.mjs [exercise ...] [options]
 
 Checks required files, manifest, test counts for starter and solution, identical tests and
-markdown links. An exercise can be given as a number (3) or part of its folder name (maze).
+markdown links. Exercises with hidden checks (checks/) or pull requests (starter/prs/) get those
+verified too. An exercise can be given as a number (3) or part of its folder name (maze).
 
 Options:
   --python <cmd>     Python command to use (default: auto-detect, also reads $PYTHON)
@@ -19,7 +23,6 @@ Options:
   --verbose          print the tail of the runner output when a run fails
   -h, --help         show this help`;
 
-const TIMEOUT_MS = 180_000;
 const SLOW_SECONDS = 30;
 const SKIPPED_DIRS = new Set(['__pycache__', 'node_modules', '.pytest_cache', '.git']);
 const GIVEAWAY = /\b(bug|bugs|buggy|fixme|hack|wrong|broken|off[- ]by[- ]one|should be|should return|incorrect|mistake|oops)\b/i;
@@ -74,54 +77,6 @@ function diffTrees(starter, solution) {
   return problems;
 }
 
-function parseUnittest(output) {
-  const ran = /^Ran (\d+) tests? in /m.exec(output);
-  if (!ran) return null;
-  let failing = 0;
-  const failed = /^FAILED \(([^)]*)\)\s*$/m.exec(output);
-  if (failed) {
-    for (const part of failed[1].split(',')) {
-      const [key, value] = part.trim().split('=');
-      if (['failures', 'errors', 'unexpected successes'].includes(key)) failing += Number(value);
-    }
-  }
-  return { total: Number(ran[1]), failing };
-}
-
-function parseTap(output) {
-  const count = (name) => {
-    const match = new RegExp(`^# ${name} (\\d+)`, 'm').exec(output);
-    return match ? Number(match[1]) : null;
-  };
-  const total = count('tests');
-  if (total === null) return null;
-  return { total, failing: (count('fail') ?? 0) + (count('cancelled') ?? 0) };
-}
-
-function runSuite(runtime, dir, python, py39) {
-  const started = Date.now();
-  const common = { cwd: dir, encoding: 'utf8', timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
-  let result;
-  if (runtime === 'python') {
-    const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' };
-    const unittest = ['-B', '-m', 'unittest', 'discover', '-s', 'tests'];
-    result = py39
-      ? spawnSync('uv', ['run', '--no-project', '--python', '3.9', 'python', ...unittest], { ...common, env })
-      : spawnSync(python.cmd, [...python.pre, ...unittest], { ...common, env });
-  } else {
-    result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'test/*.test.js'], common);
-  }
-  const seconds = (Date.now() - started) / 1000;
-  const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
-  if (result.error) {
-    const reason = result.error.code === 'ETIMEDOUT' ? `timed out after ${TIMEOUT_MS / 1000}s` : String(result.error);
-    return { error: reason, seconds, output };
-  }
-  const counts = runtime === 'python' ? parseUnittest(output) : parseTap(output);
-  if (!counts) return { error: 'could not read the test runner output', seconds, output };
-  return { ...counts, seconds, output };
-}
-
 function brokenLinks(file) {
   const text = readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
   const broken = [];
@@ -134,12 +89,12 @@ function brokenLinks(file) {
   return broken;
 }
 
-function giveawayComments(starterDir, testDirName) {
+function giveawayComments(starterDir, testsFolder) {
   const hits = [];
   for (const file of walkFiles(starterDir)) {
     if (!['.py', '.js', '.mjs', '.cjs', '.ts'].includes(extname(file))) continue;
     const rel = posix(relative(starterDir, file));
-    if (rel.startsWith(`${testDirName}/`)) continue;
+    if (rel.startsWith(`${testsFolder}/`)) continue;
     readFileSync(file, 'utf8')
       .split(/\r?\n/)
       .forEach((line, index) => {
@@ -165,11 +120,26 @@ function validateManifest(manifest, slug) {
     const entry = manifest[side];
     if (!entry || !isCount(entry.total) || !isCount(entry.failing)) problems.push(`${side} needs integer total and failing`);
   }
+  if (manifest.checks !== undefined && (!isCount(manifest.checks?.total) || manifest.checks.total === 0)) {
+    problems.push('checks needs a positive integer total');
+  }
+  const isReview = Array.isArray(manifest.pullRequests);
+  if (!isReview && manifest.checks && !isCount(manifest.checks.failing)) problems.push('checks needs an integer failing (on starter/)');
+  for (const pr of manifest.pullRequests ?? []) {
+    if (typeof pr.name !== 'string' || !isCount(pr.total) || !isCount(pr.checks?.total) || !isCount(pr.checks?.failing)) {
+      problems.push('each pull request needs name, total and checks { total, failing }');
+    }
+  }
   if (problems.length === 0) {
     if (manifest.solution.failing !== 0) problems.push('solution.failing must be 0');
-    if (manifest.starter.total !== manifest.solution.total) problems.push('starter.total must equal solution.total');
-    if (manifest.starter.failing === 0) problems.push('starter.failing must be greater than 0');
-    if (manifest.starter.failing > manifest.starter.total) problems.push('starter.failing exceeds starter.total');
+    if (isReview) {
+      if (manifest.starter.failing !== 0) problems.push('starter.failing must be 0 in a review exercise');
+      if (!manifest.checks) problems.push('a review exercise needs checks');
+    } else {
+      if (manifest.starter.total !== manifest.solution.total) problems.push('starter.total must equal solution.total');
+      if (manifest.starter.failing === 0) problems.push('starter.failing must be greater than 0');
+      if (manifest.starter.failing > manifest.starter.total) problems.push('starter.failing exceeds starter.total');
+    }
   }
   return problems;
 }
@@ -191,6 +161,81 @@ class Report {
     for (const { level, name, detail } of this.lines) {
       console.log(`  ${level.padEnd(4)}  ${name.padEnd(17)} ${detail}`);
     }
+  }
+}
+
+function compareRun(report, label, run, expected, opts) {
+  if (run.error) {
+    report.add('FAIL', label, run.error);
+    if (opts.verbose) console.log(run.output.split('\n').slice(-30).join('\n'));
+    return;
+  }
+  const summary = `${run.total} tests, ${run.failing} failing [${run.seconds.toFixed(1)}s]`;
+  if (run.total !== expected.total || run.failing !== expected.failing) {
+    report.add('FAIL', label, `${summary}; manifest says ${expected.total} tests, ${expected.failing} failing`);
+    if (opts.verbose) console.log(run.output.split('\n').slice(-30).join('\n'));
+  } else if (run.seconds > SLOW_SECONDS) {
+    report.add('WARN', label, `${summary}; slower than ${SLOW_SECONDS}s`);
+  } else {
+    report.add('OK', label, summary);
+  }
+}
+
+function withCopy(projectDir, work) {
+  const temp = mkdtempSync(join(tmpdir(), 'ai-round-verify-'));
+  try {
+    const copy = join(temp, 'project');
+    copyProject(projectDir, copy);
+    return work(copy);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+/** Hidden checks: run in a copy of the project, next to its own tests. */
+function verifyChecks(exercise, manifest, report, opts, python) {
+  const checksDir = join(exercise.dir, 'checks');
+  if (!manifest.checks && !existsSync(checksDir)) return;
+  if (!manifest.checks || !existsSync(checksDir)) {
+    report.add('FAIL', 'checks', 'checks/ and "checks" in manifest.json belong together');
+    return;
+  }
+  const run = (side) => withCopy(join(exercise.dir, side), (copy) => {
+    cpSync(checksDir, join(copy, 'checks'), { recursive: true });
+    return runTests(manifest.runtime, copy, { folder: 'checks', python });
+  });
+  if (!manifest.pullRequests) compareRun(report, 'checks: starter', run('starter'), manifest.checks, opts);
+  compareRun(report, 'checks: solution', run('solution'), { total: manifest.checks.total, failing: 0 }, opts);
+}
+
+/** Review exercises: every pull request must apply, pass its own suite and fail its hidden checks as designed. */
+function verifyPullRequests(exercise, manifest, report, opts, python) {
+  const starter = join(exercise.dir, 'starter');
+  const files = pullRequestFiles(starter);
+  const listed = (manifest.pullRequests ?? []).map((pr) => pr.name);
+  if (files.map((file) => file.name).join() !== listed.join()) {
+    report.add('FAIL', 'pull requests', `starter/prs has [${files.map((file) => file.name)}], manifest lists [${listed}]`);
+    return;
+  }
+  for (const [index, { name, number, patch, description }] of files.entries()) {
+    const expected = manifest.pullRequests[index];
+    const label = `PR ${number}`;
+    if (!existsSync(description)) report.add('FAIL', label, `missing prs/${name}.md`);
+    withCopy(starter, (copy) => {
+      const applied = spawnSync('git', ['apply', '--whitespace=nowarn', patch], { cwd: copy, encoding: 'utf8' });
+      if (applied.status !== 0) {
+        report.add('FAIL', label, `patch does not apply: ${applied.stderr.trim().split('\n')[0]}`);
+        return;
+      }
+      if (opts.structureOnly) {
+        report.add('OK', label, `${name} applies cleanly`);
+        return;
+      }
+      compareRun(report, `${label} own suite`, runTests(manifest.runtime, copy, { python }), { total: expected.total, failing: 0 }, opts);
+      cpSync(join(exercise.dir, 'checks'), join(copy, 'checks'), { recursive: true });
+      const checks = runTests(manifest.runtime, copy, { folder: 'checks', files: `pr-${number}.test.js`, python });
+      compareRun(report, `${label} checks`, checks, expected.checks, opts);
+    });
   }
 }
 
@@ -221,30 +266,35 @@ function verifyExercise(exercise, opts, python) {
   report.title = `${slug}  (${manifest.runtime}, ${manifest.timeBoxMinutes} min, ${manifest.difficulty})`;
   report.add('OK', 'manifest', `starter ${manifest.starter.total}/${manifest.starter.failing} failing, solution ${manifest.solution.total}/0`);
 
-  const testDirName = manifest.runtime === 'python' ? 'tests' : 'test';
-  const starterTests = join(dir, 'starter', testDirName);
-  const solutionTests = join(dir, 'solution', testDirName);
+  const testsFolder = testDirName(manifest.runtime);
+  const starterTests = join(dir, 'starter', testsFolder);
+  const solutionTests = join(dir, 'solution', testsFolder);
   if (!existsSync(starterTests) || !existsSync(solutionTests)) {
-    report.add('FAIL', 'tests', `both starter and solution need a ${testDirName}/ folder`);
+    report.add('FAIL', 'tests', `both starter and solution need a ${testsFolder}/ folder`);
   } else {
-    const differences = diffTrees(treeHashes(starterTests), treeHashes(solutionTests));
+    let differences = diffTrees(treeHashes(starterTests), treeHashes(solutionTests));
+    // The solution of a review exercise contains the merged pull requests, so it may add test files.
+    if (manifest.pullRequests) differences = differences.filter((problem) => !problem.startsWith('only in solution'));
     if (differences.length) report.add('FAIL', 'tests identical', differences.join('; '));
     else report.add('OK', 'tests identical', `${treeHashes(starterTests).size} files byte-identical`);
   }
 
-  const hits = giveawayComments(join(dir, 'starter'), testDirName);
+  const hits = giveawayComments(join(dir, 'starter'), testsFolder);
   if (hits.length) report.add('WARN', 'starter comments', `${hits.length} comment(s) may give a bug away: ${hits.slice(0, 3).join(' | ')}`);
 
   const readme = readFileSync(join(dir, 'README.md'), 'utf8');
   const mentions = (n) => new RegExp(`(^|[^0-9])${n}([^0-9]|$)`).test(readme);
-  if (!mentions(manifest.starter.total) || !mentions(manifest.starter.failing)) {
+  if (!mentions(manifest.starter.total) || (manifest.starter.failing > 0 && !mentions(manifest.starter.failing))) {
     report.add('WARN', 'README numbers', `README does not mention ${manifest.starter.total} tests / ${manifest.starter.failing} failing`);
   }
   const bad = [...brokenLinks(join(dir, 'README.md')), ...brokenLinks(join(dir, 'SOLUTION.md'))];
   if (bad.length) report.add('FAIL', 'links', `broken: ${bad.join(', ')}`);
   else report.add('OK', 'docs', 'README and SOLUTION links resolve');
 
-  if (opts.structureOnly) return report;
+  if (opts.structureOnly) {
+    if (manifest.pullRequests) verifyPullRequests(exercise, manifest, report, opts, python);
+    return report;
+  }
 
   if (manifest.runtime === 'node' && manifest.install) {
     for (const side of ['starter', 'solution']) {
@@ -259,30 +309,20 @@ function verifyExercise(exercise, opts, python) {
   if (opts.py39 && manifest.runtime === 'python') runs.push({ side: 'starter', py39: true }, { side: 'solution', py39: true });
 
   for (const { side, py39 } of runs) {
-    const label = py39 ? `${side} (3.9)` : side;
-    const expected = manifest[side];
-    const run = runSuite(manifest.runtime, join(dir, side), python, py39);
-    if (run.error) {
-      report.add('FAIL', label, run.error);
-      if (opts.verbose) console.log(run.output.split('\n').slice(-30).join('\n'));
-      continue;
-    }
-    const summary = `${run.total} tests, ${run.failing} failing [${run.seconds.toFixed(1)}s]`;
-    if (run.total !== expected.total || run.failing !== expected.failing) {
-      report.add('FAIL', label, `${summary}; manifest says ${expected.total} tests, ${expected.failing} failing`);
-      if (opts.verbose) console.log(run.output.split('\n').slice(-30).join('\n'));
-    } else if (run.seconds > SLOW_SECONDS) {
-      report.add('WARN', label, `${summary}; slower than ${SLOW_SECONDS}s`);
-    } else {
-      report.add('OK', label, summary);
-    }
+    const run = runTests(manifest.runtime, join(dir, side), { python, py39 });
+    compareRun(report, py39 ? `${side} (3.9)` : side, run, manifest[side], opts);
   }
+  verifyChecks(exercise, manifest, report, opts, python);
+  if (manifest.pullRequests) verifyPullRequests(exercise, manifest, report, opts, python);
   return report;
 }
 
 function verifyRepository(exercises) {
   const report = new Report('repository');
-  const required = ['README.md', 'PLAYBOOK.md', 'LICENSE', '.gitignore', '.gitattributes', 'scripts/verify.mjs', 'scripts/practice.mjs'];
+  const required = [
+    'README.md', 'PLAYBOOK.md', 'LICENSE', '.gitignore', '.gitattributes',
+    'scripts/verify.mjs', 'scripts/practice.mjs', 'scripts/check.mjs',
+  ];
   const missing = required.filter((name) => !existsSync(join(root, name)));
   if (missing.length) report.add('FAIL', 'files', `missing: ${missing.join(', ')}`);
   else report.add('OK', 'files', required.join(' '));

@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const TIMEOUT_MS = 180_000;
+const NOT_COPIED = new Set(['.git', 'node_modules', '__pycache__', '.pytest_cache']);
 
 export function listExercises() {
   return readdirSync(root)
@@ -58,6 +61,77 @@ export function npmInstall(dir) {
   });
 }
 
-export function testCommand(runtime) {
-  return runtime === 'python' ? 'python -m unittest discover -s tests -v' : 'node --test "test/*.test.js"';
+export const testDirName = (runtime) => (runtime === 'python' ? 'tests' : 'test');
+
+/** Copies a project without its git history, caches and installed packages. */
+export function copyProject(from, to) {
+  cpSync(from, to, {
+    recursive: true,
+    filter: (source) => !NOT_COPIED.has(basename(source)) && !source.endsWith('.pyc'),
+  });
+}
+
+/** Pull requests of a review exercise: `prs/<name>.patch` with its description in `prs/<name>.md`. */
+export function pullRequestFiles(projectDir) {
+  const dir = join(projectDir, 'prs');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.patch'))
+    .sort()
+    .map((name) => {
+      const id = name.slice(0, -'.patch'.length);
+      return { name: id, number: Number.parseInt(id, 10), patch: join(dir, name), description: join(dir, `${id}.md`) };
+    });
+}
+
+function parseUnittest(output) {
+  const ran = /^Ran (\d+) tests? in /m.exec(output);
+  if (!ran) return null;
+  let failing = 0;
+  const failed = /^FAILED \(([^)]*)\)\s*$/m.exec(output);
+  if (failed) {
+    for (const part of failed[1].split(',')) {
+      const [key, value] = part.trim().split('=');
+      if (['failures', 'errors', 'unexpected successes'].includes(key)) failing += Number(value);
+    }
+  }
+  return { total: Number(ran[1]), failing };
+}
+
+function parseTap(output) {
+  const count = (name) => {
+    const match = new RegExp(`^# ${name} (\\d+)`, 'm').exec(output);
+    return match ? Number(match[1]) : null;
+  };
+  const total = count('tests');
+  if (total === null) return null;
+  return { total, failing: (count('fail') ?? 0) + (count('cancelled') ?? 0) };
+}
+
+/**
+ * Runs a test folder of a project and counts the results. `files` narrows a Node run to one file name.
+ * Returns { total, failing, seconds, output } or { error, seconds, output }.
+ */
+export function runTests(runtime, dir, { folder = testDirName(runtime), files = '*.test.js', python, py39 = false } = {}) {
+  const started = Date.now();
+  const common = { cwd: dir, encoding: 'utf8', timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
+  let result;
+  if (runtime === 'python') {
+    const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' };
+    const unittest = ['-B', '-m', 'unittest', 'discover', '-s', folder];
+    result = py39
+      ? spawnSync('uv', ['run', '--no-project', '--python', '3.9', 'python', ...unittest], { ...common, env })
+      : spawnSync(python.cmd, [...python.pre, ...unittest], { ...common, env });
+  } else {
+    result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `${folder}/${files}`], common);
+  }
+  const seconds = (Date.now() - started) / 1000;
+  const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+  if (result.error) {
+    const reason = result.error.code === 'ETIMEDOUT' ? `timed out after ${TIMEOUT_MS / 1000}s` : String(result.error);
+    return { error: reason, seconds, output };
+  }
+  const counts = runtime === 'python' ? parseUnittest(output) : parseTap(output);
+  if (!counts) return { error: 'could not read the test runner output', seconds, output };
+  return { ...counts, seconds, output };
 }
