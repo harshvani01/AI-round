@@ -1,0 +1,21 @@
+{
+  "slug": "10-meal-kit-line-bot",
+  "title": "Meal-Kit Line Bot",
+  "runtime": "node",
+  "modeledOn": "Meta AI-enabled coding round (reported card-game family)",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "debugging with failing tests",
+    "sorting and index pitfalls in JavaScript",
+    "two-pointer search",
+    "invariants of a small game engine",
+    "greedy heuristics and restarts",
+    "bounded and reproducible search",
+    "measuring a heuristic on seeded inputs",
+    "reviewing and steering AI output"
+  ],
+  "starter": { "total": 51, "failing": 29 },
+  "solution": { "total": 51, "failing": 0 },
+  "install": false
+}
