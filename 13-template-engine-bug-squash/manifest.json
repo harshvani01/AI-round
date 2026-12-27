@@ -1,0 +1,12 @@
+{
+  "slug": "13-template-engine-bug-squash",
+  "title": "Template Engine Bug Squash",
+  "runtime": "python",
+  "modeledOn": "Stripe bug squash round (reported; no AI allowed)",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 60,
+  "skills": ["reading unfamiliar code", "triage", "hypotheses", "debugger", "minimal fixes"],
+  "starter": { "total": 55, "failing": 18 },
+  "solution": { "total": 55, "failing": 0 },
+  "install": false
+}

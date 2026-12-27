@@ -1,0 +1,17 @@
+{#
+  Invoice page. All amounts are in cents.
+  subtotal: the sum of all items
+  discount, deposit: amounts to take off
+#}
+<h1>Invoice {{ number }}</h1>
+<p>Bill to {{ customer }}</p>
+<table>
+{% for item in items %}
+  <tr class="{% cycle "odd" "even" %}">
+    <td>{{ item.title }}{% for option in item.options %}, {{ option }}{% endfor %}</td>
+    <td>{{ (item.quantity * item.price)|money }}</td>
+    <td>{{ loop.index }} of {{ items|length }}</td>
+  </tr>
+{% endfor %}
+</table>
+<p>Amount due: {{ (subtotal - discount - deposit)|money }}</p>

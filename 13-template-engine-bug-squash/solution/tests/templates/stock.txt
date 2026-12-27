@@ -1,0 +1,4 @@
+{# One line per product. Reserved and damaged pieces cannot be sold. -#}
+{% for item in items -%}
+{{ item.name }}: {% if item.stock - item.reserved - item.damaged > 0 %}in stock{% else %}sold out{% endif %}
+{% endfor -%}

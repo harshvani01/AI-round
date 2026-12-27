@@ -1,0 +1,7 @@
+Hi {{ name|default("reader") }},
+{% for story in stories -%}
+{{ loop.index }}. {{ story.title }}{% if story.tags %} ({{ story.tags|join(", ") }}){% endif %}
+{% else -%}
+No news today.
+{% endfor -%}
+{% include "parts/footer.txt" -%}
