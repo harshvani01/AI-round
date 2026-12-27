@@ -1,0 +1,20 @@
+# Suggestions for the letter board next to the counter.
+# One word per line. Everything after a # is a comment.
+
+Crumpet
+brownie       # until the tin is empty
+quiche
+blend
+smoky
+latte
+craft
+chutney
+jug
+flask
+cocoa         # winter only
+zest
+whip
+
+# added on Friday
+Jug
+mix

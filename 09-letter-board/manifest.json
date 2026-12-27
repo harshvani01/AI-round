@@ -1,0 +1,13 @@
+{
+  "slug": "09-letter-board",
+  "title": "Letter Board (one tile per letter)",
+  "runtime": "python",
+  "modeledOn": "Meta AI-enabled coding round (reported word-set family)",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 60,
+  "skills": ["bit masks", "backtracking", "memoization", "upper bounds", "complexity analysis"],
+  "starter": { "total": 54, "failing": 31 },
+  "solution": { "total": 54, "failing": 0 },
+  "checks": { "total": 6, "failing": 6 },
+  "install": false
+}
