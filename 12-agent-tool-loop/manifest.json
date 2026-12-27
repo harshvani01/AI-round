@@ -1,0 +1,12 @@
+{
+  "slug": "12-agent-tool-loop",
+  "title": "Agent Tool Loop",
+  "runtime": "python",
+  "modeledOn": "Build-an-agent round (reported for Anthropic)",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 60,
+  "skills": ["agent loops", "API contracts", "error handling", "thread pools", "testing with fakes"],
+  "starter": { "total": 54, "failing": 32 },
+  "solution": { "total": 54, "failing": 0 },
+  "install": false
+}
