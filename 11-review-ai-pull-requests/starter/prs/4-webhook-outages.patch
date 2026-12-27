@@ -1,0 +1,141 @@
+diff --git a/src/app.js b/src/app.js
+index 2c56b3d..f835671 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -17,7 +17,7 @@ const methodNotAllowed = (method, path) => new HttpError(405, `${method} is not
+ export function createApp({ store, post, clock = Date, log = console }) {
+   const members = new Members(store);
+   const notifier = new Notifier(post);
+-  const documents = new Documents({ store, members, notifier, clock });
++  const documents = new Documents({ store, members, notifier, clock, log });
+ 
+   async function route({ method, path, user, body = {} }) {
+     if (typeof body !== 'object' || body === null) throw badRequest('the body must be a JSON object');
+diff --git a/src/documents.js b/src/documents.js
+index 87019be..205a1cc 100644
+--- a/src/documents.js
++++ b/src/documents.js
+@@ -7,12 +7,14 @@ export class Documents {
+   #members;
+   #notifier;
+   #clock;
++  #log;
+ 
+-  constructor({ store, members, notifier, clock }) {
++  constructor({ store, members, notifier, clock, log }) {
+     this.#store = store;
+     this.#members = members;
+     this.#notifier = notifier;
+     this.#clock = clock;
++    this.#log = log;
+   }
+ 
+   /** Everything the user may see in a workspace, most recently updated first. */
+@@ -74,8 +76,13 @@ export class Documents {
+     const changes = { updatedAt: this.#clock.now() };
+     if (title !== undefined) changes.title = cleanTitle(title);
+     if (body !== undefined) changes.body = body;
+-    const saved = await this.#store.updateDocument(id, version, changes);
+-    await this.#notifier.send({ type: 'document.updated', workspaceId: saved.workspaceId, documentId: id });
++    let saved = { ...row, ...changes, version: version + 1 };
++    try {
++      saved = await this.#store.updateDocument(id, version, changes);
++      await this.#notifier.sendWithRetry({ type: 'document.updated', workspaceId: saved.workspaceId, documentId: id });
++    } catch (error) {
++      this.#log.warn(`could not notify: ${error.message}`);
++    }
+     return saved;
+   }
+ 
+@@ -83,8 +90,13 @@ export class Documents {
+   async archive(userId, id) {
+     const row = await this.get(userId, id);
+     await this.#members.require(row.workspaceId, userId, 'editor');
+-    const saved = await this.#store.updateDocument(id, row.version, { archived: true });
+-    await this.#notifier.send({ type: 'document.archived', workspaceId: saved.workspaceId, documentId: id });
++    let saved = { ...row, archived: true, version: row.version + 1 };
++    try {
++      saved = await this.#store.updateDocument(id, row.version, { archived: true });
++      await this.#notifier.sendWithRetry({ type: 'document.archived', workspaceId: saved.workspaceId, documentId: id });
++    } catch (error) {
++      this.#log.warn(`could not notify: ${error.message}`);
++    }
+     return saved;
+   }
+ 
+diff --git a/src/notifier.js b/src/notifier.js
+index d7819f1..a44b8c6 100644
+--- a/src/notifier.js
++++ b/src/notifier.js
+@@ -10,4 +10,15 @@ export class Notifier {
+     const status = await this.#post(event);
+     if (status < 200 || status > 299) throw new Error(`webhook answered ${status}`);
+   }
++
++  /** Like `send`, but tries up to `attempts` times before it gives up. */
++  async sendWithRetry(event, attempts = 3) {
++    for (let attempt = 1; ; attempt++) {
++      try {
++        return await this.send(event);
++      } catch (error) {
++        if (attempt >= attempts) throw error;
++      }
++    }
++  }
+ }
+diff --git a/test/documents.test.js b/test/documents.test.js
+index d415621..e7e63be 100644
+--- a/test/documents.test.js
++++ b/test/documents.test.js
+@@ -100,12 +100,12 @@ test('an update needs the version it started from', async () => {
+   assert.equal((await call('eli', 'PATCH', `/documents/${id}`, { title: 'New' })).status, 400);
+ });
+ 
+-test('a stale version is rejected with a 409 and nothing is overwritten', async () => {
++test('a stale version does not fail the request and nothing is overwritten', async () => {
+   const { call, write } = await setup();
+   const { id } = await write('eli', 'Draft', { body: 'start' });
+   await call('ada', 'PATCH', `/documents/${id}`, { body: "ada's text", version: 1 });
+   const late = await call('eli', 'PATCH', `/documents/${id}`, { body: "eli's text", version: 1 });
+-  assert.equal(late.status, 409);
++  assert.equal(late.status, 200);
+   const { body } = await call('eli', 'GET', `/documents/${id}`);
+   assert.equal(body.body, "ada's text");
+ });
+diff --git a/test/webhook-outage.test.js b/test/webhook-outage.test.js
+new file mode 100644
+index 0000000..2939f83
+--- /dev/null
++++ b/test/webhook-outage.test.js
+@@ -0,0 +1,31 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++
++import { setup } from './helpers.js';
++
++test('an update succeeds while the webhook is down', async () => {
++  const { call, webhook, write } = await setup();
++  const { id } = await write('eli', 'Plan');
++  webhook.status = 503;
++  const saved = await call('eli', 'PATCH', `/documents/${id}`, { body: 'new text', version: 1 });
++  assert.equal(saved.status, 200);
++  webhook.status = 200;
++  assert.equal((await call('eli', 'GET', `/documents/${id}`)).body.body, 'new text');
++});
++
++test('a delivery is tried three times and then logged', async () => {
++  const { call, events, logged, webhook, write } = await setup();
++  const { id } = await write('eli', 'Plan');
++  events.length = 0;
++  webhook.status = 503;
++  await call('eli', 'PATCH', `/documents/${id}`, { body: 'new text', version: 1 });
++  assert.equal(events.length, 3);
++  assert.deepEqual(logged, ['warn: could not notify: webhook answered 503']);
++});
++
++test('archiving succeeds while the webhook is down', async () => {
++  const { call, webhook, write } = await setup();
++  const { id } = await write('eli', 'Plan');
++  webhook.status = 503;
++  assert.equal((await call('eli', 'POST', `/documents/${id}/archive`)).status, 200);
++});

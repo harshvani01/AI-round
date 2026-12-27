@@ -1,0 +1,69 @@
+diff --git a/src/members.js b/src/members.js
+index f54ecbf..66aca97 100644
+--- a/src/members.js
++++ b/src/members.js
+@@ -3,9 +3,10 @@ import { badRequest, forbidden } from './errors.js';
+ /** From least to most powerful. */
+ export const ROLES = ['viewer', 'editor', 'admin'];
+ 
+-/** Who may do what in a workspace. */
++/** Who may do what in a workspace. Roles are read once and then kept in memory. */
+ export class Members {
+   #store;
++  #roles = new Map();
+ 
+   constructor(store) {
+     this.#store = store;
+@@ -13,7 +14,10 @@ export class Members {
+ 
+   /** The user's role in this workspace, or null for people who are not members. */
+   async roleOf(workspaceId, userId) {
+-    return this.#store.getRole(workspaceId, userId);
++    if (!this.#roles.has(userId)) {
++      this.#roles.set(userId, await this.#store.getRole(workspaceId, userId));
++    }
++    return this.#roles.get(userId);
+   }
+ 
+   /** Resolves to the user's role, or throws a 403 if it is lower than `minimum`. */
+@@ -29,6 +33,7 @@ export class Members {
+     await this.require(workspaceId, actorId, 'admin');
+     if (!ROLES.includes(role)) throw badRequest(`unknown role: ${role}`);
+     await this.#store.putRole(workspaceId, userId, role);
++    this.#roles.set(userId, role); // keep the cache in sync
+   }
+ 
+   async remove(actorId, workspaceId, userId) {
+diff --git a/test/role-cache.test.js b/test/role-cache.test.js
+new file mode 100644
+index 0000000..c6b4849
+--- /dev/null
++++ b/test/role-cache.test.js
+@@ -0,0 +1,27 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++
++import { setup, titles } from './helpers.js';
++
++const LIST = '/workspaces/acme/documents';
++
++test('listing 200 documents takes 2 queries', async () => {
++  const { call, store, write } = await setup();
++  for (let i = 0; i < 200; i++) await write('eli', `Doc ${i}`);
++  store.queries = 0;
++  assert.equal(titles(await call('vera', 'GET', LIST)).length, 200);
++  assert.equal(store.queries, 2);
++});
++
++test('a changed role is used by the next request', async () => {
++  const { call } = await setup();
++  assert.equal((await call('vera', 'POST', LIST, { title: 'Mine' })).status, 403);
++  await call('ada', 'PUT', '/workspaces/acme/members/vera', { role: 'editor' });
++  assert.equal((await call('vera', 'POST', LIST, { title: 'Mine' })).status, 201);
++});
++
++test('people without a role are still rejected, also the second time', async () => {
++  const { call } = await setup();
++  assert.equal((await call('nina', 'GET', LIST)).status, 403);
++  assert.equal((await call('nina', 'GET', LIST)).status, 403);
++});

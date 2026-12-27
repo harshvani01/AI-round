@@ -1,0 +1,110 @@
+diff --git a/src/app.js b/src/app.js
+index 2c56b3d..dcf7f5d 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -19,12 +19,12 @@ export function createApp({ store, post, clock = Date, log = console }) {
+   const notifier = new Notifier(post);
+   const documents = new Documents({ store, members, notifier, clock });
+ 
+-  async function route({ method, path, user, body = {} }) {
++  async function route({ method, path, query = {}, user, body = {} }) {
+     if (typeof body !== 'object' || body === null) throw badRequest('the body must be a JSON object');
+     const parts = path.split('/').filter(Boolean);
+ 
+     if (parts[0] === 'workspaces' && parts[2] === 'documents' && parts.length === 3) {
+-      if (method === 'GET') return ok(await documents.list(user, parts[1]));
++      if (method === 'GET') return ok(await documents.list(user, parts[1], query));
+       if (method === 'POST') return created(await documents.create(user, parts[1], body));
+       throw methodNotAllowed(method, path);
+     }
+diff --git a/src/documents.js b/src/documents.js
+index 87019be..e7acb8f 100644
+--- a/src/documents.js
++++ b/src/documents.js
+@@ -1,6 +1,7 @@
+ import { badRequest, notFound } from './errors.js';
+ 
+ const MAX_IMPORT = 500;
++const DEFAULT_PAGE_SIZE = 50;
+ 
+ export class Documents {
+   #store;
+@@ -15,16 +16,23 @@ export class Documents {
+     this.#clock = clock;
+   }
+ 
+-  /** Everything the user may see in a workspace, most recently updated first. */
+-  async list(userId, workspaceId) {
++  /**
++   * One page of what the user may see in a workspace, most recently updated first. Send `nextCursor`
++   * back as `cursor` to get the next page; it is null on the last page.
++   */
++  async list(userId, workspaceId, { limit, cursor } = {}) {
+     await this.#members.require(workspaceId, userId, 'viewer');
++    const pageSize = Number(limit) || DEFAULT_PAGE_SIZE;
+     const rows = await this.#store.documentsIn(workspaceId);
+     const visible = [];
+     for (const row of rows) {
+       if (!row.archived && (await this.#canSee(userId, row))) visible.push(row);
+     }
+     visible.sort((a, b) => b.updatedAt - a.updatedAt);
+-    return { items: visible.map(toSummary) };
++    const rest = cursor ? visible.filter((row) => row.updatedAt < Number(cursor)) : visible;
++    const page = rest.slice(0, pageSize);
++    const nextCursor = rest.length > page.length ? String(page.at(-1).updatedAt) : null;
++    return { items: page.map(toSummary), nextCursor };
+   }
+ 
+   /** One document. People who may not see it get the same 404 as for a document that does not exist. */
+diff --git a/test/pagination.test.js b/test/pagination.test.js
+new file mode 100644
+index 0000000..fde3358
+--- /dev/null
++++ b/test/pagination.test.js
+@@ -0,0 +1,46 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++
++import { setup, titles } from './helpers.js';
++
++const LIST = '/workspaces/acme/documents';
++
++async function withFiveDocuments() {
++  const app = await setup();
++  for (const title of ['One', 'Two', 'Three', 'Four', 'Five']) await app.write('eli', title);
++  return app;
++}
++
++test('the first page has the newest documents and a cursor', async () => {
++  const { call } = await withFiveDocuments();
++  const page = await call('vera', 'GET', `${LIST}?limit=2`);
++  assert.deepEqual(titles(page), ['Five', 'Four']);
++  assert.ok(page.body.nextCursor);
++});
++
++test('following the cursor walks through every page', async () => {
++  const { call } = await withFiveDocuments();
++  const seen = [];
++  let next = '';
++  while (next !== null) {
++    const { body } = await call('vera', 'GET', `${LIST}?limit=2${next}`);
++    seen.push(...titles({ body }));
++    next = body.nextCursor && `&cursor=${body.nextCursor}`;
++  }
++  assert.deepEqual(seen, ['Five', 'Four', 'Three', 'Two', 'One']);
++});
++
++test('a document created between two pages does not shift the second page', async () => {
++  const { call, write } = await withFiveDocuments();
++  const first = await call('vera', 'GET', `${LIST}?limit=2`);
++  await write('eli', 'Six');
++  const second = await call('vera', 'GET', `${LIST}?limit=2&cursor=${first.body.nextCursor}`);
++  assert.deepEqual(titles(second), ['Three', 'Two']);
++});
++
++test('without a limit a page has 50 documents', async () => {
++  const { call, write } = await setup();
++  for (let i = 0; i < 51; i++) await write('eli', `Doc ${i}`);
++  const { body } = await call('vera', 'GET', LIST);
++  assert.equal(body.items.length, 50);
++});

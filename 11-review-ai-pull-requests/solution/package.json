@@ -1,0 +1,13 @@
+{
+  "name": "teamdocs-api",
+  "version": "1.8.0",
+  "private": true,
+  "type": "module",
+  "description": "Documents shared inside workspaces",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

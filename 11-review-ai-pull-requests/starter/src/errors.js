@@ -1,0 +1,12 @@
+/** An error with an HTTP status: the message is safe to show to the caller. */
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+export const badRequest = (message) => new HttpError(400, message);
+export const forbidden = (message) => new HttpError(403, message);
+export const notFound = (message) => new HttpError(404, message);

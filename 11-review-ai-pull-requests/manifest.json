@@ -1,0 +1,26 @@
+{
+  "slug": "11-review-ai-pull-requests",
+  "title": "Review Four AI Pull Requests",
+  "runtime": "node",
+  "modeledOn": "Pull-request review round with an AI assistant (reported for Anthropic: review four, improve one)",
+  "difficulty": "Medium-Hard",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "code review",
+    "verifying claims",
+    "authorization",
+    "cursor pagination",
+    "error handling",
+    "written communication"
+  ],
+  "starter": { "total": 29, "failing": 0 },
+  "solution": { "total": 51, "failing": 0 },
+  "pullRequests": [
+    { "name": "1-paginate-documents", "total": 33, "checks": { "total": 4, "failing": 3 } },
+    { "name": "2-read-roles-once", "total": 32, "checks": { "total": 4, "failing": 2 } },
+    { "name": "3-route-table", "total": 34, "checks": { "total": 2, "failing": 0 } },
+    { "name": "4-webhook-outages", "total": 32, "checks": { "total": 4, "failing": 3 } }
+  ],
+  "checks": { "total": 14 },
+  "install": false
+}
