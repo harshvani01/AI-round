@@ -1,0 +1,17 @@
+{
+  "name": "@acme/ticket-router",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Routes support tickets to queues. Node port of the old routing service.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "parity": "node src/cli.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:part1": "node --test \"test/part1-*.test.js\"",
+    "test:part2": "node --test \"test/part2-*.test.js\"",
+    "test:part3": "node --test \"test/part3-*.test.js\""
+  }
+}

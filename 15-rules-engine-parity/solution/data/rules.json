@@ -1,0 +1,309 @@
+[
+  {
+    "id": "41",
+    "name": "Phishing and taken-over accounts",
+    "queue": "security",
+    "when": { "subject": "phishing|suspicious|unknown device" },
+    "score": 80,
+    "hourly": 1.5
+  },
+  {
+    "id": "73",
+    "name": "Legal requests",
+    "queue": "security",
+    "when": { "tags": ["legal"] },
+    "score": 60,
+    "hourly": 1
+  },
+  {
+    "id": "27",
+    "name": "Enterprise outage line",
+    "queue": "outages",
+    "when": { "channels": ["phone"], "plans": ["enterprise"], "subject": ".*(down|outage|error 50[0-9])" },
+    "score": 90,
+    "hourly": 2
+  },
+  {
+    "id": "118",
+    "name": "Shop outages",
+    "queue": "outages",
+    "when": { "products": ["storefront"], "subject": ".*(is down|outage|error 50[0-9])" },
+    "score": 75,
+    "hourly": 2.5
+  },
+  {
+    "id": "159",
+    "name": "Other outages",
+    "queue": "outages",
+    "when": { "subject": "outage|down|error 50[0-9]" },
+    "score": 65,
+    "hourly": 2
+  },
+  {
+    "id": "96",
+    "name": "VIP desk",
+    "queue": "success",
+    "when": { "tags": ["vip"], "minWaitHours": 4 },
+    "score": 70,
+    "hourly": 0.5
+  },
+  {
+    "id": "207",
+    "name": "Renewals",
+    "queue": "success",
+    "when": { "plans": ["business", "enterprise"], "tags": ["renewal"] },
+    "score": 55,
+    "hourly": 1
+  },
+  {
+    "id": "344",
+    "name": "Chargebacks",
+    "queue": "refunds",
+    "when": { "subject": "chargeback|disputed payment" },
+    "score": 60,
+    "hourly": 1
+  },
+  {
+    "id": "318",
+    "name": "Refunds for shop orders",
+    "queue": "refunds",
+    "when": { "products": ["storefront", "shipping"], "subject": "refund|money back|return" },
+    "score": 45,
+    "hourly": 0.5
+  },
+  {
+    "id": "412",
+    "name": "Refunds, all other products",
+    "queue": "refunds",
+    "when": { "subject": "refund|money back" },
+    "score": 40,
+    "hourly": 1
+  },
+  {
+    "id": "523",
+    "name": "Tax questions",
+    "queue": "billing",
+    "when": { "products": ["payroll", "invoicing"], "subject": "tax|vat" },
+    "score": 35,
+    "hourly": 1
+  },
+  {
+    "id": "291",
+    "name": "Invoices and receipts",
+    "queue": "billing",
+    "when": { "subject": "invoice|receipt" },
+    "score": 30,
+    "hourly": 0.5
+  },
+  {
+    "id": "233",
+    "name": "Cancellations",
+    "queue": "success",
+    "when": { "plans": [], "subject": "cancel|downgrade" },
+    "score": 50,
+    "hourly": 1
+  },
+  {
+    "id": "268",
+    "name": "Locked out",
+    "queue": "access",
+    "when": { "products": ["identity", "mobile"], "subject": "(cannot|can't|unable to) log in|locked out|password" },
+    "score": 50,
+    "hourly": 2
+  },
+  {
+    "id": "1190",
+    "name": "Single sign-on",
+    "queue": "access",
+    "when": { "products": ["identity"], "plans": ["enterprise"] },
+    "score": 45,
+    "hourly": 1
+  },
+  {
+    "id": "133",
+    "name": "Webhooks and API",
+    "queue": "integrations",
+    "when": { "tags": [], "subject": "api|webhook" },
+    "score": 35,
+    "hourly": 1
+  },
+  {
+    "id": "366",
+    "name": "API customers",
+    "queue": "integrations",
+    "when": { "tags": ["api"] },
+    "score": 30,
+    "hourly": 1
+  },
+  {
+    "id": "1153",
+    "name": "Old fax gateway",
+    "queue": "back-office",
+    "when": { "channels": ["fax"] },
+    "score": 5,
+    "hourly": 0
+  },
+  {
+    "id": "447",
+    "name": "Partner desk",
+    "queue": "partners",
+    "when": { "domains": ["example.org"] },
+    "score": 45,
+    "hourly": 0.75
+  },
+  {
+    "id": "744",
+    "name": "Reply assistant, pilot",
+    "queue": "assistant",
+    "when": { "channels": ["chat"], "plans": ["free"] },
+    "score": 10,
+    "hourly": 0,
+    "percent": 25
+  },
+  {
+    "id": "482",
+    "name": "Training and onboarding",
+    "queue": "onboarding",
+    "when": { "tags": [], "subject": "training|onboarding" },
+    "score": 20,
+    "hourly": 1
+  },
+  {
+    "id": "602",
+    "name": "New trials",
+    "queue": "onboarding",
+    "when": { "products": [], "tags": ["trial"] },
+    "score": 30,
+    "hourly": 2
+  },
+  {
+    "id": "588",
+    "name": "Migration projects",
+    "queue": "onboarding",
+    "when": { "tags": ["migration"] },
+    "score": 35,
+    "hourly": 1
+  },
+  {
+    "id": "58",
+    "name": "Missing parcels",
+    "queue": "claims",
+    "when": { "products": ["shipping"], "subject": ".*(parcel|label|tracking)" },
+    "score": 40,
+    "hourly": 1.5
+  },
+  {
+    "id": "12",
+    "name": "Shipping, general",
+    "queue": "logistics",
+    "when": { "products": ["shipping"] },
+    "score": 25,
+    "hourly": 1
+  },
+  {
+    "id": "561",
+    "name": "Payroll, waiting for a day",
+    "queue": "payroll",
+    "when": { "products": ["payroll"], "minWaitHours": 24 },
+    "score": 60,
+    "hourly": 0.25
+  },
+  {
+    "id": "640",
+    "name": "Payroll, general",
+    "queue": "payroll",
+    "when": { "products": ["payroll"] },
+    "score": 40,
+    "hourly": 1
+  },
+  {
+    "id": "689",
+    "name": "Identity, general",
+    "queue": "access",
+    "when": { "products": ["identity"] },
+    "score": 25,
+    "hourly": 1
+  },
+  {
+    "id": "731",
+    "name": "Mobile crew, pilot",
+    "queue": "mobile-crew",
+    "when": { "products": ["mobile"], "channels": ["email"] },
+    "score": 20,
+    "hourly": 1,
+    "percent": 50
+  },
+  {
+    "id": "1112",
+    "name": "Callback robot, pilot",
+    "queue": "assistant",
+    "when": { "channels": ["phone"], "products": ["invoicing", "reports"] },
+    "score": 15,
+    "hourly": 0,
+    "percent": 0
+  },
+  {
+    "id": "799",
+    "name": "Feedback",
+    "queue": "feedback",
+    "when": { "subject": "feature request|suggestion|feedback|idea" },
+    "score": 10,
+    "hourly": 0.5
+  },
+  {
+    "id": "655",
+    "name": "Exports and imports",
+    "queue": "integrations",
+    "when": { "subject": "export|import|csv" },
+    "score": 30,
+    "hourly": 1
+  },
+  {
+    "id": "836",
+    "name": "Reports, paid plans",
+    "queue": "analytics",
+    "when": { "products": ["reports"], "plans": ["business", "enterprise"] },
+    "score": 30,
+    "hourly": 1
+  },
+  {
+    "id": "877",
+    "name": "Invoicing, paid plans",
+    "queue": "billing",
+    "when": { "products": ["invoicing"], "plans": ["business", "enterprise"] },
+    "score": 35,
+    "hourly": 1
+  },
+  {
+    "id": "1040",
+    "name": "Beta programme",
+    "queue": "feedback",
+    "when": { "tags": ["beta"] },
+    "score": 15,
+    "hourly": 0.5
+  },
+  {
+    "id": "903",
+    "name": "Phone calls, enterprise",
+    "queue": "success",
+    "when": { "channels": ["phone"], "plans": ["enterprise"] },
+    "score": 40,
+    "hourly": 1
+  },
+  {
+    "id": "962",
+    "name": "Shops, waiting for a day",
+    "queue": "success",
+    "when": { "products": ["storefront"], "minWaitHours": 24 },
+    "score": 35,
+    "hourly": 0.5
+  },
+  {
+    "id": "1087",
+    "name": "Waiting for two days",
+    "queue": "success",
+    "when": { "minWaitHours": 48 },
+    "score": 45,
+    "hourly": 0.5
+  }
+]

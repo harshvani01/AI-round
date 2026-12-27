@@ -1,0 +1,21 @@
+{
+  "slug": "15-rules-engine-parity",
+  "title": "Rules Engine Parity",
+  "runtime": "node",
+  "modeledOn": "Evaluator with a file of expected decisions (reported for Cresta; Zip: debug a wrong result)",
+  "difficulty": "Hard",
+  "timeBoxMinutes": 60,
+  "skills": [
+    "inferring a specification from recorded data",
+    "grouping mismatches and testing hypotheses",
+    "differences between Python and JavaScript semantics",
+    "reporting records that cannot be reproduced",
+    "stable percentage rollouts with a 128-bit hash",
+    "an index that keeps first-match order",
+    "reviewing and steering AI output"
+  ],
+  "starter": { "total": 45, "failing": 26 },
+  "solution": { "total": 45, "failing": 0 },
+  "checks": { "total": 5, "failing": 5 },
+  "install": false
+}
