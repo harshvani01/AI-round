@@ -3,6 +3,26 @@
 > **Spoilers.** Try [README.md](README.md) first. Merged and corrected code: [`./solution/`](solution/) · Model review:
 > [`./solution/REVIEW.md`](solution/REVIEW.md)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. If you are stuck, read only as far as the step you
+are at. The general method is in [MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Read the rules first (minutes 0 to 5).** `CONTRIBUTING.md` has eight of them, and they decide what counts as a
+   problem. Then read `app.js`, `documents.js` and `members.js`. The tests of all four pull requests are green, so green
+   proves nothing here.
+2. **About eight minutes for each one, always in the same order (5 to 35).** What does the description promise? Which
+   *old* tests were changed? What does the diff do? Who else uses what it changes? Start with PR 2, a small change in
+   the most central file. Take PR 3, the largest one, at the end.
+3. **Play one small story for each rule.** *Ask yourself: which rule could this break, and what is the smallest story
+   that shows it?* Use two of everything: two users, two workspaces, two documents with the same time. Write a finding
+   down only after you have seen it happen. What you cannot show is a question.
+4. **Approve what is fine.** The largest diff is the harmless one. Say how you checked it.
+5. **Improve one (35 to 50).** Choose by effect and time, and say so. First write the test that fails, then the smallest
+   fix. Sometimes the best fix is to delete code.
+6. **Wrap up (50 to 60).** In which order would you merge? Here it is 3, then 4, 2 and 1. And run the tests on the
+   *merged* code: 1 and 2 merge without a conflict, and then one test is red.
+
 ## TL;DR
 
 | PR | Verdict | The blocking problem | Hidden checks that fail on it |

@@ -2,6 +2,31 @@
 
 > **Spoilers.** Try [README.md](README.md) first. Reference code: [`solution/`](solution/).
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Read the test names, then `graph.py` (the data), then `recommender.py` (the logic).
+   Run the 41 tests: 24 are red, and 17 of them only say that `recommend()` does not exist yet. The other 7 are real
+   mistakes. Start with those.
+2. **Fix the bugs, the data first (5 to 15).** Everything else reads the friend lists, so a wrong list makes the rest
+   look wrong too. *Ask yourself: is this rule true from both sides?* That question finds two of the three bugs: the
+   friendship that is stored once and the block that is checked once. For the third one work out one expected number by
+   hand: shared friends are those that are in *both* lists. Red tests: 24, 22, 18, 17.
+3. **Plan the feature in words (15 to 20).** Who may be suggested? How are they sorted, and what if two of them have the
+   same number? What happens for `k = 0`, for a negative `k`, for somebody without friends? Then *ask yourself: who can
+   have a friend in common with me at all?* Only the friends of my friends. Nobody else has to be looked at.
+4. **Write it (20 to 35).** Go through my friends and their friends, and note for each person which friend led you
+   there. Then filter, sort and cut to `k`. If you do not see this shortcut, compare with every user instead. That is
+   slower, but it is right, and all tests of Phase 2 turn green.
+5. **Make it cheap (35 to 50).** The tests count calls of `friends_of`, not seconds. *Ask yourself: where is such a call
+   hidden?* In `is_valid_suggestion`, once for every candidate. Fetch my friends once and pass them in. Now it costs one
+   call for me and one for each friend.
+6. **Wrap up (50 to 60).** Add one test of your own, for example for a person you reach through two different friends.
+   Say what it costs, and what you would do about somebody with five million friends.
+
 ## TL;DR
 
 * **Bug 1 (data model):** `SocialGraph.add_friendship` records the friendship one-way (`a → b`). Friendship is undirected,

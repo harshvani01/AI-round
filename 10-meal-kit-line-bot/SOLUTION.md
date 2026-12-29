@@ -2,6 +2,30 @@
 
 > Spoilers. Try [README.md](README.md) first. Reference code: [./solution/](solution/)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Read all 209 lines and write down the rules of the line: a slot keeps its number,
+   and an item is packed once or is still there. Run the 51 tests: 29 are red, and 8 of them are bugs.
+2. **Fix four bugs, the line before the finder (5 to 15).** You can judge the finder only if the line packs correctly.
+   Pack one box by hand and print what the line shows afterwards. *Ask yourself: what does this code do with a 0, with
+   an empty slot, with a number of two digits?* Red tests: 29, 27, 26, 24, 21. On the way a green test turns red. Do not
+   undo your fix: the test was green by luck, and now it shows the next bug.
+3. **The shift (15 to 25).** "Is the line stuck?" and "find a box" are the same question, so let one search answer both.
+   Red: 17, 11.
+4. **A first plan, then measure (25 to 35).** Take what the finder finds until nothing is left. That gives 34.4 of 40
+   boxes on average, about 86%, and the tests want 97%.
+5. **Find a better rule (35 to 50).** Play the small bench from the README by hand. *Ask yourself: which item is the
+   hardest to place?* One that fits into only one kind of box: if its partners are used up elsewhere, it is lost. So
+   count how many items of each value are left and how many kinds of box can use them, and always pack the most urgent
+   kind first. Red: 2 with `planBoxes`, 0 with `runPlannedShift`.
+6. **Add some insurance and wrap up (50 to 60).** Make the plan several times with slightly changed scores and keep the
+   best one. The number of rounds and the random seed are fixed, so everybody gets the same plan. Promise a valid plan
+   that is close to the best one. Do not promise the best one.
+
 ## TL;DR
 
 * **Bug 1, slot 0 counts as missing** (`src/line.js`, `#itemAt`): `if (!slot)` is also true for slot `0`, so no box that uses

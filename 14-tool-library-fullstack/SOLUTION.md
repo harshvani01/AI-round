@@ -2,6 +2,27 @@
 
 > Spoilers. Try [README.md](README.md) first. Reference code: [./solution/](solution/)
 
+## The approach, step by step
+
+The path for 75 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Read and click (minutes 0 to 15).** `server/app.js` is the table of contents. Start the app and walk through the
+   five tickets like a user. Run the 50 tests: 29 are red.
+2. **Five tickets: follow the value (15 to 40).** Write down every stop of one value, from the field on the page to the
+   database and back. *Ask yourself: where is it still right?* Look at the request that leaves the browser first,
+   because it tells you which half you have to read. Start with ticket 1: it writes wrong data, and it hides ticket 2.
+   Red tests: 29, 27, 24, 21, 19, 17.
+3. **The waiting list, server first (40 to 60).** *Ask yourself: who tells the server that 48 hours are over?* Nobody,
+   and a timer would be lost at the next restart. So store *when* a hold ends, and work out the line from the stored
+   rows and the current time whenever somebody asks. The check and the write belong together in one block, otherwise two
+   clicks at the same moment put one person into the line twice. Red: 6.
+4. **The page (60 to 65).** A few texts and buttons. Red: 5, 2. If your time is up, stop before this step: the rules are
+   complete, and you can say what is missing.
+5. **The cheap list (65 to 75).** *Ask yourself: how often do I ask the database for 300 tools?* 702 times. Read each
+   table once and put the list together in memory. Red: 0. At the end say what you did not check.
+
 ## TL;DR
 
 * **Ticket 1** (`web/api.js`): `borrow` unpacks a field `member`, but the store passes `memberId`. The value becomes

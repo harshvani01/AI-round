@@ -2,6 +2,30 @@
 
 > Spoilers. Try [README.md](README.md) first. Reference code: [./solution/](solution/)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Read all 172 lines. Write down what must be true after every call: the map and the
+   list hold the same entries, the list is in the order of use from head to tail, there are never more entries than
+   allowed, and an entry is pushed out only when a *new* key needs its place. Each bug breaks one of these sentences.
+   Run the 50 tests: 29 are red, but only 4 of them are bugs.
+2. **Fix the bugs and compare names (5 to 15).** *Ask yourself: what if the entry I move is the last one in the list?
+   And is this a new key or an old one?* Red tests: 29, 28, 28, 24. The number stands still once: one test turns green,
+   and another one that was green by accident turns red. Only the names show that.
+3. **Expiry without timers (15 to 40).** Let every public method first throw out what is too old. Then nobody can see an
+   old entry, and you cannot forget the check in one place. *Ask yourself: which entry has to go next, and can I find it
+   without searching?* All entries live equally long, so it is the one that was written first. Keep a second list in the
+   order of writing. And let every way out (pushed out, too old, deleted) go through one method.
+4. **`getOrLoad` (40 to 50).** First write down what can overlap: two callers for one key, a loader that fails, a `set`
+   or a `delete` while the loader is still running. *Ask yourself: if my result comes late, is it still wanted?*
+   Remember the running load of each key, and store its result only if it is still the one you remember.
+5. **Speed (50 to 55).** With the two lists nothing is left to do. If a test is still too slow, look for a loop over
+   *all* entries that runs on every call.
+6. **Wrap up (55 to 60).** Say what each method costs, and why the order of writing is also the order of expiry.
+
 ## TL;DR
 
 * **Bug 1, a stale `tail`** (`src/linked-list.js`): `moveToFront` does not update `tail` when the moved node *is* the tail,
@@ -42,7 +66,8 @@ The starter has just the `Map` and the recency list; Phases 2 and 3 add the othe
 Read all 172 lines in this order: `package.json` (scripts, no dependencies) → `src/linked-list.js` (the data model) →
 `src/lru-cache.js` (the logic) → the test *names* (they describe behavior, never causes). Write down the invariants every bug
 below breaks: (1) `#index` and the recency list hold the same entries; (2) list order is recency order, `head` newest, `tail`
-the next to evict; (3) `size <= capacity` after every public call. Then run the suite and read the *shape* of the failures:
+the next to evict; (3) `size <= capacity` after every public call; (4) an entry is evicted only when a *new* key needs its place
+or `resize` asks for it. Then run the suite and read the *shape* of the failures:
 
 ```powershell
 cd starter

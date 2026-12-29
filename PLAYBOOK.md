@@ -1,6 +1,7 @@
 # Playbook: how to work an AI-assisted coding round
 
-The exercises train the *skills*; this page is the method. Read it once, then use the checklists while you practise.
+The exercises train the *skills*; this page is the reference for the method. New here? Read [MASTER-SOLUTION.md](MASTER-SOLUTION.md) first:
+it goes through one question from the first minute to the last. Then read this page once and use its checklists while you practise.
 
 ## 0. The one-paragraph version
 
@@ -238,6 +239,7 @@ trips, queries, locks.)
 
 | When | Do |
 |---|---|
+| Before you start | Read [MASTER-SOLUTION.md](MASTER-SOLUTION.md) and type its small example yourself. |
 | Week 1 | Exercises 01, 03, 04, 08 with the AI **on** (60 min each, timer running). Afterwards read the `SOLUTION.md`, fill the self-check table, and note the two weakest rows. |
 | Week 2 | 13 with the AI **off** and 11 as a review round, then 02 and 09. |
 | Week 3 | 05, 06, 07 and 14 with the AI on. |

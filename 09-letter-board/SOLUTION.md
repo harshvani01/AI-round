@@ -2,6 +2,30 @@
 
 > **Spoilers.** Try [README.md](README.md) first. Reference code: [`solution/`](solution/).
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around and fix three small bugs (minutes 0 to 10).** Read `tiles.py` first, the other files import it. Run the
+   54 tests: 31 are red, and 20 of them only miss `best_board()`. *Ask yourself about every wrong number: which question
+   would this be the right answer to?* 3 for `ac` is not the number of letters, it is the place of `c` in the alphabet.
+   Red tests: 31, 27, 23, 20.
+2. **Write the simple search (10 to 25).** First show that "longest word first" is wrong, four words are enough for
+   that. So try everything: take a word or skip it, and remember the best board. Say that this gets slow for long lists.
+   Red: 10.
+3. **Rows (25 to 30).** One more line in the search. Careful: 0 rows is a real limit. Red: 5.
+4. **Measure before you improve (30 to 35).** Print the best board every time it gets better. On most of the big lists
+   it is there almost at once, and the rest of the time goes into *proving* that nothing is better. So a faster loop
+   does not help. The proof has to get shorter.
+5. **Three questions, one for each kind of list (35 to 55).** *Which words are the same for me?* Those with the same
+   letters, so keep one of them (red: 4). *Have I been here before?* What can still go up depends only on the letters
+   that are free. So decide letter by letter, and remember the answer for each set of free letters (red: 2). *Can this
+   still get better?* Work out the highest number that is possible from here. Once you have reached it, stop (red: 0).
+6. **Wrap up (55 to 60).** Run the hidden checks (`node scripts/check.mjs 9` in the root folder of this repo). Say for
+   which lists your search would still be slow.
+
 ## TL;DR
 
 * **Bug 1 (`can_spell`):** it compares each letter only with the next one, so `cocoa` and `toast` pass. Fix: compare the

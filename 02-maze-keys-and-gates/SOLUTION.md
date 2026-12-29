@@ -2,6 +2,32 @@
 
 > Spoilers. Try [README.md](README.md) first. Reference code: [./solution/](solution/)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Read `grid.py` (the map), `solver.py` (the search), then `render.py` (the picture).
+   Run the 56 tests: 32 are red. Sort them by message: 11 belong to the three tickets of QA, the other 21 ask for
+   arrows, keys and doors, which do not exist yet.
+2. **Fix the three tickets in the order 1, 2, 3 (5 to 15).** Each one hides the next: the crash hides the wrong route,
+   and the wrong route hides the wrong picture. For each one type the smallest maze that shows it. Red tests: 32, 30,
+   23, 21.
+3. **One-way tiles (15 to 30).** *Ask yourself: which function decides whether a step is allowed?* `Maze.neighbors`. So
+   the rule goes there, and the search stays as it is. Read the rule twice: an arrow limits how you *leave* its tile,
+   not how you get onto it. Red: 13.
+4. **Keys and doors (30 to 45).** Take a maze with one key and one door and walk through it on paper. You cross the same
+   cell twice, first without the key and later with it, and only the second time the door is open. *Ask yourself: what
+   do I have to know to decide what is possible from here?* The cell **and** the keys I hold. Search over these pairs,
+   and remember which *pairs* you have seen, not which cells. The rest of the breadth-first search stays the same, so
+   the first way that reaches the exit is still the shortest one. Red: 0.
+5. **Say why it is fast enough (45 to 50).** Six keys give 64 combinations, so there are at most 64 pairs for each cell,
+   and each pair is looked at once. Without the memory of what you have seen, the same search is still right, but it
+   repeats itself so often that 14 tests fail.
+6. **Wrap up (50 to 60).** Add tests of your own: two arrows that point at each other, and an arrow that you enter from
+   the side.
+
 ## TL;DR
 
 * **Bug 1 (bounds):** `Maze.in_bounds` compares with `<=` against `height` and `width`, so row `height` and column `width` count as inside and `cell()` raises `IndexError`. Fix: `<`.

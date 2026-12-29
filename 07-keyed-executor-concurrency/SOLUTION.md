@@ -2,6 +2,30 @@
 
 > **Spoilers.** Try [README.md](README.md) first. Reference code: [`solution/`](solution/).
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Two files, 132 lines. Draw the life of one job and write next to each step what the
+   job *holds*: its turn in the line of its key, a slot, an entry in the map. Run the 39 tests: 23 are red. The 6 red
+   ones of Phase 1 all have a job that failed or a key that has nothing left to do.
+2. **Fix the three bugs (5 to 15).** Write a short script: one job that fails, one behind it with the same key, one with
+   another key. *Ask yourself: who gives this back if the job fails?* Nobody. The turn and the slot come back only after
+   a success, and the entry in the map never does. Red tests: 23, 21, 18, 15.
+3. **The better rule (15 to 25).** *Ask yourself: does a job that has to wait need a slot already?* No. So wait for your
+   turn first, and take the slot after that. Red: 10.
+4. **`shutdown` (25 to 40).** You cannot cancel what you cannot find, and a chain of promises has no list of the jobs
+   that wait. Either add such a list to the code you have, which is the smaller change, or give every key its own queue,
+   which is what the reference does. Choose one and say why. Red: 0 with both, if the next step is right as well.
+5. **Many waiting jobs (40 to 55).** *Ask yourself: what does one `submit` cost while 60,000 jobs are waiting?* It must
+   not look at any of them. The reference keeps one queue of the keys that can start something now. It takes the first
+   key, starts one of its jobs, and puts the key at the *end* of that queue when the job is done. Nothing is ever
+   searched, and no key waits forever.
+6. **Wrap up (55 to 60).** Say what each step costs, and what you cannot do: a running job cannot be stopped, so even a
+   forced `shutdown` waits for it.
+
 ## TL;DR
 
 * **Bug 1 — a failure poisons its key.** The next job on a key waits on the previous job's *result promise*; when that rejects, the next

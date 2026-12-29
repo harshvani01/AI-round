@@ -2,6 +2,32 @@
 
 > Spoilers. Try [README.md](README.md) first. Reference code: [./solution/](solution/)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Records that agree" is how many of the 200 match
+after each fix, so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Read the wiki page and mark every word that leaves something open. "Matches" and
+   "rounded" are two of them. Then read `load.js`, `conditions.js` and `engine.js`. The port agrees with 140 of the 200
+   records. Run the 45 tests: 26 are red.
+2. **Sort the 60 differences (5 to 10).** Do not read single tickets. Compare for each one *where in the file* the two
+   rules are: the same rule with another score, a later rule, or an earlier rule. So the port calculates something else,
+   it misses a rule, or it is too eager.
+3. **One guess for each group, checked on all records (10 to 25).** *Ask yourself: what would this very line do in
+   Python?* Look at the order of the rules, an empty list, a pattern that "matches", and 44.5 when it is rounded.
+   Records that agree: 140, 144, 155, 171, 186. After the first fix one *more* test is red. Keep the fix and look at
+   which tickets have changed.
+4. **Report what cannot match.** Three records were anonymised after the recording. No engine can get them right, so say
+   so instead of bending a rule.
+5. **Pilots and explanations (25 to 45).** Check your calculation with a value that you know (`744:T-10233` gives 50).
+   The digest is too large for a normal number, so use `BigInt`. Then write *one* function that says which condition
+   keeps a ticket out, because routing and explaining both need it. Records that agree: 197.
+6. **The batch (45 to 55).** *Ask yourself: which rules can I skip without looking at them, and why does the answer stay
+   the same?* Those that name other products. Group the rules by product and keep the order of the file.
+7. **Wrap up (55 to 60).** Write what you have learned into the wiki page and run the hidden checks
+   (`node scripts/check.mjs 15` in the root folder of this repo).
+
 ## TL;DR
 
 The port looks like the Python service line by line, but four lines mean something else in JavaScript. The last column counts the

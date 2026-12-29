@@ -1,6 +1,30 @@
 # Solution & approach — Car Rental API
 > Spoilers. Try [README.md](README.md) first. Reference code: [`solution/`](solution/)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Follow one request from `app.js` to `db.js`. Run the 32 tests: 14 are red. Sort
+   them by area: search, booking, prices, returns. Send one of the requests from the tickets yourself and watch it go
+   wrong.
+2. **The quick ones first: A, B and D (5 to 15).** *Ask yourself: does the code say exactly what the sentence says?*
+   "The category is van" is not "the category contains the letters van". "A week or longer" includes the seventh day.
+   And a page number from the address is a text until you convert it. Red tests: 14, 12, 11, 9.
+3. **Ticket E (15 to 25).** The answer to a return is right, but the next request shows the old state. *Ask yourself:
+   who writes this down?* Nobody: the changed rental is only sent back. Do E before C, because one red test looks like a
+   double booking and is really a return that was never saved. Red: 6.
+4. **Ticket C (25 to 40).** Do not stare at the condition. Write down how two bookings can lie next to each other
+   (ticket C below lists seven cases). Then *ask yourself: when do two bookings **not** touch each other?* When one of
+   them has ended by the time the other one starts. The opposite of that is the whole rule, in one line and without
+   special cases. Red: 3.
+5. **Ticket F (40 to 50).** Work out one example by hand before you write code: 3 days late, 5250 cents for each of
+   them, makes 15750. Use the daily price that was stored with the rental, not the price of today. Red: 0.
+6. **Prove that nothing else broke (50 to 60).** The 18 tests that were green at the start must still be green. Look up
+   who else calls the functions you changed, and read your diff once from top to bottom.
+
 ## TL;DR
 * **A, category filter:** `car.category.includes(category)` is a case-sensitive *substring* test, so
   `van` also matches `minivan` and `SUV` matches nothing. Compare the whole category, ignoring case.

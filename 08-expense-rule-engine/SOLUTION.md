@@ -2,6 +2,30 @@
 
 > **Spoilers.** Try [README.md](README.md) first. Reference code: [`solution/`](solution/).
 
+## The approach, step by step
+
+The path for 75 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Ask before you build (minutes 0 to 5).** Is exactly 75 over the limit? What is a trip? Does the first violation end
+   the check? Every answer changes the design. Then run the 48 tests: 36 are red. 6 of them are wrong results, the other
+   30 ask for things that do not exist yet.
+2. **Fix the three bugs (5 to 10).** "Over 75" means more than 75, that is the first one. For the other two *ask
+   yourself: where does the data come in?* Clean up text and money there, once, and every rule behind it gets them
+   right. Red tests: 36, 35, 32, 30.
+3. **Turn the rules into objects (10 to 25).** *Ask yourself: what will they ask me to add next?* More rules. So the
+   engine must not know any of them by name. It asks every rule and collects the answers.
+4. **Rules about a whole trip (25 to 40).** *Ask yourself: what does this rule have to see?* One expense, or all
+   expenses of the trip. Let each rule say which of the two it needs, and let the engine hand it over.
+5. **Rules made of rules (40 to 55).** "All of them", "one of them" and "not" are rules too, and their parts are rules
+   again. The explanation follows the same tree.
+6. **Rules from a config (55 to 70).** A dictionary leads from the name of a type to the function that builds such a
+   rule. Report every mistake while you build the rules, not while you use them. Sort the output in one fixed order, so
+   it never depends on the order of the input.
+7. **Test the design (70 to 75).** Add a new kind of rule. If you have to open the engine for that, the design is not
+   finished.
+
 ## TL;DR
 
 * **Bug A (boundary):** `check_expense` flags a restaurant expense at `amount >= 75.0`; the policy says *over* 75.

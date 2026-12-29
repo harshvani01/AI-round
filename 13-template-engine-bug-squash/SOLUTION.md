@@ -2,6 +2,28 @@
 
 > **Spoilers.** Try [README.md](README.md) first. Reference code: [`solution/`](solution/).
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Sort, do not read (minutes 0 to 5).** Run the 55 tests and print only the last line of each failure. 18 are red,
+   and they are of four kinds: a wrong position, a known name that is unknown, a wrong number, a second time that
+   differs. So expect about four bugs.
+2. **Line numbers first (5 to 15).** Error messages are your measuring tool, and right now it measures wrong. *Ask
+   yourself: when is this rule broken for the first time?* Write the rule as an expression, turn it around, and use it
+   as the condition of a breakpoint. Red tests: 18, 14.
+3. **The names that disappear (15 to 27).** Shrink the problem to a template of one line. Stop *at* the line that raises
+   the error. Afterwards it is too late, because the clean-up has already run. Red: 9.
+4. **The wrong numbers (27 to 35).** *Ask yourself: was it read wrongly, or calculated wrongly?* Look at the tree before
+   anything is calculated. It is already wrong, so it was read wrongly. Red: 4.
+5. **The second render (35 to 50).** *Ask yourself: what is left over from the first one?* The parsed template, and
+   everything that is stored on it. Run all tests after your first idea: the obvious one breaks a test that was green.
+   Red: 0.
+6. **Park it when nothing moves.** No new *fact* for 15 minutes? Write down what you know and take the next group.
+7. **Wrap up (50 to 60).** Three sentences for each bug: the cause, how you know, and why the change is small.
+
 ## TL;DR
 
 * **Bug 1, `lexer.py`:** `_skip_to` moves the position but does not count the line breaks it passes. Every error below a

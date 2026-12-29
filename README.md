@@ -13,8 +13,11 @@ node scripts/check.mjs 15          # run the hidden checks on your copy when you
 node scripts/verify.mjs            # (maintainers) check every exercise: starter fails as designed, solution passes
 ```
 
-* **Question:** `NN-name/README.md` is what the interviewer hands you. **Approach and solution:** `NN-name/SOLUTION.md`.
-* **Method that applies to all of them:** [PLAYBOOK.md](PLAYBOOK.md) (the loop, prompting, verifying, narrating, checklists).
+* **Start here:** [MASTER-SOLUTION.md](MASTER-SOLUTION.md) shows how to approach any of these questions, from the first minute to the
+  last, with one small question worked through completely.
+* **Question:** `NN-name/README.md` is what the interviewer hands you. **Solution:** `NN-name/SOLUTION.md` begins with the approach step
+  by step, then explains every bug and every idea.
+* **Reference:** [PLAYBOOK.md](PLAYBOOK.md) goes deeper into prompting, verifying, narrating and has the checklists.
 
 ## Is this really what they ask?
 
@@ -94,6 +97,8 @@ they train reviewing and debugging, which every other round needs too.
 
 ## How to practise
 
+Read [MASTER-SOLUTION.md](MASTER-SOLUTION.md) once before your first exercise. Then pick a mode:
+
 | Mode | How | What it trains |
 |---|---|---|
 | **A. Real round (AI on)** | `node scripts/practice.mjs 1`, open the copy in your editor with your usual assistant, start a timer, narrate out loud (or record yourself). | The actual format |
@@ -105,8 +110,8 @@ they train reviewing and debugging, which every other round needs too.
 `practice.mjs` copies only `starter/` to `~/ai-round-practice/` (outside this repo, so your assistant cannot read `solution/` or
 `SOLUTION.md`), writes the task text next to it without the hints, and creates a local git baseline so `git diff` shows exactly what
 you changed (in exercise 11 also one branch per pull request). Use `--out <dir>` for another location and `--reset` to start an exercise
-again. When your timer ends, run the hidden checks if there are any (`check.mjs`), compare with `SOLUTION.md` and fill in its self-check
-table.
+again. If you are stuck, open `SOLUTION.md` and read its first section, the approach, only as far as the step you are at. When your timer
+ends, run the hidden checks if there are any (`check.mjs`), compare with the rest of `SOLUTION.md` and fill in its self-check table.
 
 ## Setup
 
@@ -125,7 +130,8 @@ with a dependency (Express).
 ```text
 AI-round/
 ├── README.md             you are here
-├── PLAYBOOK.md           the method: loop, prompting, verifying, narrating, checklists
+├── MASTER-SOLUTION.md    START HERE: how to approach any question, with one worked through
+├── PLAYBOOK.md           the reference: loop, prompting, verifying, narrating, checklists
 ├── LICENSE               MIT
 ├── scripts/
 │   ├── practice.mjs      create a clean practice copy of an exercise
@@ -133,7 +139,7 @@ AI-round/
 │   └── verify.mjs        check every exercise (counts, identical tests, links)
 └── NN-name/
     ├── README.md         THE QUESTION (what the interviewer hands you)
-    ├── SOLUTION.md       THE APPROACH AND SOLUTION (spoilers)
+    ├── SOLUTION.md       THE SOLUTION: the approach step by step, then the details (spoilers)
     ├── manifest.json     machine-readable facts used by scripts/verify.mjs
     ├── starter/          the repo you are given (tests included, some failing)
     ├── solution/         the fixed project; its tests are byte-identical to starter/
@@ -159,6 +165,9 @@ or `node`; `install` is `true` only if `npm ci` is needed):
   "install": false
 }
 ```
+
+`SOLUTION.md` begins with a section `## The approach, step by step`: numbered steps with the minutes, the question that leads to each idea,
+and the number of red tests after each step.
 
 Two optional extras: a `checks/` folder with hidden checks (add `"checks": { "total": 5, "failing": 4 }`, where `failing` counts on
 `starter/`), and for review exercises `starter/prs/N-name.patch` plus `.md` with a `pullRequests` list (see the manifest of exercise 11).

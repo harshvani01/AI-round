@@ -5,6 +5,28 @@
 > Commands are written as `python`; all quoted output comes from real runs on Python 3.12.12 (the suite also passes on
 > 3.9). Timings will differ on your machine.
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Read, no code yet (minutes 0 to 10).** Start at `cli.main` and follow one line of the log until it is in the table.
+   Say every stop out loud, that also prepares your answers for Part 0. Run the 44 tests: 12 are red. Sort them into
+   families: percentile, paths, windows, the check of the range, and two that are about speed.
+2. **Fix one family at a time (10 to 30).** *Ask yourself: what does the docstring promise, and which line does not keep
+   it?* Check each guess with one small call before you change anything. Red tests: 12, then 9 (percentile), 6 (paths),
+   6 and 3 (windows), 2 (range).
+3. **Look at the names when the number stands still.** After the first half of the window fix it stays at 6: three tests
+   turn green and three others turn red, because the command line relied on the old mistake. That place has to change
+   too.
+4. **Make it fast (30 to 50).** The two tests that are left count work, not seconds. *Ask yourself: what is done again
+   and again for the same data?* Every window reads all events, although it needs only a few of them. And the same list
+   is sorted three times. So keep the events in order, jump to the right place with a binary search, and sort once. Red:
+   0.
+5. **Wrap up (50 to 60).** Say what it cost before and what it costs now. And say what a counter cannot see: a store
+   that sorts everything again for each window passes all tests and is still slow.
+
 ## TL;DR
 * **Percentile** (`stats.py:22-23`): `int(p / 100 * n)` floors a 0-based index. Nearest-rank is the 1-based rank
   `ceil(p / 100 * n)`, read as `sorted_values[rank - 1]`; compute the rank with `Decimal` so that `99.9` is exact.

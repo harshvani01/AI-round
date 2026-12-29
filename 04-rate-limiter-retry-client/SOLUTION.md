@@ -2,6 +2,33 @@
 
 > **Spoilers.** Try [README.md](README.md) first. Reference code: [`./solution/`](solution/)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Read `models.py`, `clock.py` and `tests/helpers.py` first. They show that time is
+   fake here, so a test can wait for an hour without waiting. Then read `ratelimit.py`, `retry.py` and `client.py`. Run
+   the 46 tests: 23 are red. 8 are the same `TypeError` for a feature that does not exist, 7 are bugs in existing code,
+   and 8 are behaviour that is still missing.
+2. **Fix the bugs, the limiter first (5 to 15).** The later parts stand on it. Write a script of ten lines that empties
+   the bucket and then asks for a token every 50 ms. *Ask yourself: what happens to half a token?* It is thrown away
+   every time, so the bucket never fills up. When that is repaired, a tiny rounding error is left over. Red tests: 23,
+   21, 20. Then the two quick ones: the number of retries is not the number of attempts (try `max_retries=0`), and only
+   five status codes are worth another try. Red: 18, 16.
+3. **`Retry-After` (15 to 25).** Decide what should happen for `"3"`, `"0"`, `"soon"` and `"-5"` before you write any
+   code. `"0"` means "now", and a careless `if` loses it. Red: 13.
+4. **Limits for each endpoint (25 to 40).** *Ask yourself: is a retry a new request for the limit?* Yes. So the waiting
+   belongs *inside* the retry loop, not in front of it. And look at both limits before you take a token from either of
+   them. Red: 5.
+5. **Make it robust (40 to 55).** First the random waiting times (red: 3), then refuse requests that can never be served
+   (red: 1), then the memory. *Ask yourself: which entry can I forget without anybody noticing?* A bucket that is full
+   again is the same as a new one. Red: 0.
+6. **Wrap up (55 to 60).** Say what is still open: with several threads a token can be taken from the global limiter
+   while the last one for the endpoint is already gone. Then a request waits longer than it has to, but no limit is
+   broken.
+
 ## TL;DR
 
 - **Bug 1, limiter timing.** `_refill` truncates with `int()` and still advances `_last_refill`, so every poll

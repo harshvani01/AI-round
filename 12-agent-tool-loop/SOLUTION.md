@@ -2,6 +2,29 @@
 
 > **Spoilers.** Try [README.md](README.md) first. Reference code: [`solution/`](solution/)
 
+## The approach, step by step
+
+The path for 60 minutes, with the question that leads to each idea. "Red tests" is how many still fail after each fix,
+so you can compare. If you are stuck, read only as far as the step you are at. The general method is in
+[MASTER-SOLUTION.md](../MASTER-SOLUTION.md).
+
+1. **Look around (minutes 0 to 5).** Read `messages.py` and `test_fake_model.py`, they show what a conversation has to
+   look like. Then read `agent.py` (63 lines) and run the demo: it stops while the model is still waiting for an answer.
+   Run the 54 tests: 32 are red. 13 of them only miss an argument that does not exist yet.
+2. **The four tickets, `BadRequest` first (5 to 15).** This error ends a run in the middle and hides everything that
+   comes after it. Then take one ticket after the other. For the third one *ask yourself: what does this belong to?* A
+   conversation belongs to one run, not to the agent. Red tests: 32, 30, 27, 24, 23.
+3. **Harden the loop (15 to 35).** Make a small table of what can be wrong with a call: unknown tool, wrong arguments,
+   no permission, an error while it runs. *Ask yourself: can I know this before I run it?* First decide about every
+   call, then act. Check the reasons to stop in a fixed order: cut off, finished, no turns left. And only `True` is a
+   yes. Red: 16, 13, 7.
+4. **Calls at the same time (35 to 45).** *Ask yourself: what has to happen in order, and what does not?* The questions
+   to a person and the results need an order. The tools do not, so they can run at the same time. Red: 6. Then ask what
+   two threads share now: the refund checks first and pays later. No test tells you about that.
+5. **The context budget (45 to 55).** *Ask yourself: what may get smaller without breaking the rules of the API?* Not
+   the messages, only the text inside old tool results, and only in a copy. Red: 0.
+6. **Wrap up (55 to 60).** Say what you found that no test covers, and what you did about it.
+
 ## TL;DR
 
 - **Bug 1 (#101).** `_answer_calls` answers only the first `ToolUse` of a reply (`next(...)`). Answer every call.

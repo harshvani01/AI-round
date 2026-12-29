@@ -77,14 +77,29 @@ function diffTrees(starter, solution) {
   return problems;
 }
 
+const withoutCodeBlocks = (file) => readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
+
+/** The anchors GitHub gives to the headings of a Markdown file. */
+function headingAnchors(file) {
+  const seen = new Map();
+  return new Set([...withoutCodeBlocks(file).matchAll(/^#{1,6}\s+(.+?)\s*$/gm)].map(([, heading]) => {
+    const text = heading.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+    const anchor = text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}_ -]/gu, '').replaceAll(' ', '-');
+    const repeats = seen.get(anchor) ?? 0;
+    seen.set(anchor, repeats + 1);
+    return repeats ? `${anchor}-${repeats}` : anchor;
+  }));
+}
+
 function brokenLinks(file) {
-  const text = readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
   const broken = [];
-  for (const match of text.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+  for (const match of withoutCodeBlocks(file).matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
     const target = match[1];
-    if (/^(https?:|mailto:|#)/i.test(target)) continue;
-    const path = decodeURIComponent(target.split('#')[0]);
-    if (path && !existsSync(resolve(dirname(file), path))) broken.push(target);
+    if (/^(https?:|mailto:)/i.test(target)) continue;
+    const [path, anchor] = target.split('#').map(decodeURIComponent);
+    const linked = path ? resolve(dirname(file), path) : file;
+    if (!existsSync(linked)) broken.push(target);
+    else if (anchor && extname(linked) === '.md' && !headingAnchors(linked).has(anchor)) broken.push(target);
   }
   return broken;
 }
@@ -290,6 +305,9 @@ function verifyExercise(exercise, opts, python) {
   const bad = [...brokenLinks(join(dir, 'README.md')), ...brokenLinks(join(dir, 'SOLUTION.md'))];
   if (bad.length) report.add('FAIL', 'links', `broken: ${bad.join(', ')}`);
   else report.add('OK', 'docs', 'README and SOLUTION links resolve');
+  if (!headingAnchors(join(dir, 'SOLUTION.md')).has('the-approach-step-by-step')) {
+    report.add('FAIL', 'approach', 'SOLUTION.md has no section "## The approach, step by step"');
+  }
 
   if (opts.structureOnly) {
     if (manifest.pullRequests) verifyPullRequests(exercise, manifest, report, opts, python);
@@ -320,7 +338,7 @@ function verifyExercise(exercise, opts, python) {
 function verifyRepository(exercises) {
   const report = new Report('repository');
   const required = [
-    'README.md', 'PLAYBOOK.md', 'LICENSE', '.gitignore', '.gitattributes',
+    'README.md', 'MASTER-SOLUTION.md', 'PLAYBOOK.md', 'LICENSE', '.gitignore', '.gitattributes',
     'scripts/verify.mjs', 'scripts/practice.mjs', 'scripts/check.mjs',
   ];
   const missing = required.filter((name) => !existsSync(join(root, name)));
@@ -333,11 +351,11 @@ function verifyRepository(exercises) {
     if (unlisted.length) report.add('FAIL', 'README index', `not listed in README.md: ${unlisted.join(', ')}`);
     else report.add('OK', 'README index', `all ${exercises.length} exercises listed`);
   }
-  const bad = ['README.md', 'PLAYBOOK.md']
+  const bad = ['README.md', 'MASTER-SOLUTION.md', 'PLAYBOOK.md']
     .filter((name) => existsSync(join(root, name)))
     .flatMap((name) => brokenLinks(join(root, name)).map((link) => `${name} -> ${link}`));
   if (bad.length) report.add('FAIL', 'links', bad.join(', '));
-  else report.add('OK', 'links', 'README and PLAYBOOK links resolve');
+  else report.add('OK', 'links', 'README, MASTER-SOLUTION and PLAYBOOK links resolve');
   if (existsSync(join(root, '.authoring'))) report.add('WARN', 'internal files', '.authoring/ is still present (git-ignored, delete it before publishing)');
   return report;
 }
